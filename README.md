@@ -145,7 +145,6 @@ A bug report bundle from reportthebug works as a recording too: `generate_test` 
 - `packages/mcp`: the MCP server over stdio
 - `action`: the GitHub Action
 - `samples`: a React app, a Next.js app and a forms app used by the browser tests
-- `vendor`: the shared capture packages from reportthebug, until they are on npm
 
 ## Develop
 

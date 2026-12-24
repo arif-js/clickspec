@@ -18,8 +18,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "^2.5.4",
-    "reportthebug-bundle-schema": "file:../../vendor/reportthebug-bundle-schema-0.1.0.tgz",
-    "reportthebug-capture-core": "file:../../vendor/reportthebug-capture-core-0.1.0.tgz"
+    "reportthebug-bundle-schema": "0.1.1",
+    "reportthebug-capture-core": "0.1.1"
   },
   "devDependencies": {
     "@radix-ui/react-slot": "^1.0.2",

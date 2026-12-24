@@ -28,9 +28,6 @@
   "dependencies": {
     "fflate": "0.8.4",
     "zod": "4.6.7",
-    "reportthebug-bundle-schema": "file:../../vendor/reportthebug-bundle-schema-0.1.0.tgz"
-  },
-  "bundleDependencies": [
-    "reportthebug-bundle-schema"
-  ]
+    "reportthebug-bundle-schema": "0.1.1"
+  }
 }
