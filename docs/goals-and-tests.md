@@ -8,7 +8,7 @@ Work loop for every phase: write the tests first, build, run, fix, repeat until 
 
 ## Shared code
 
-The capture core (steps, DOM changes, network, console, masking, bundle format) is shared with bugcapsule. It lives in the bugcapsule repo as the `capture-core` and `bundle-schema` packages and is published to npm; clickspec depends on it. Until the first publish, use a git dependency or a workspace link.
+The capture core (steps, DOM changes, network, console, masking, bundle format) is shared with reportthebug. It lives in the reportthebug repo as the `capture-core` and `bundle-schema` packages and is published to npm; clickspec depends on it. Until the first publish, use a git dependency or a workspace link.
 
 ## Test cases
 

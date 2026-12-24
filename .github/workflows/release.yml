@@ -1,7 +1,7 @@
 name: Release
 
 # Runs only when a version tag such as v0.1.0 is pushed. Nothing here runs on a normal push.
-# It checks the versions (and refuses the vendored bugcapsule packages, which must be on npm
+# It checks the versions (and refuses the vendored reportthebug packages, which must be on npm
 # first), runs every check, publishes clickspec-generator, clickspec and clickspec-mcp to
 # npm through OIDC Trusted Publishing (no stored token), creates the GitHub Release with the
 # tarballs and the recorder extension zip, and then publishes server.json to the MCP Registry.

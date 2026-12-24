@@ -120,7 +120,7 @@ Add it to Claude Code, Claude Desktop, Cursor or any MCP client:
 
 No tool commits, pushes, changes CI settings or writes outside the project folder. Baselines change only when a human runs `clickspec update`. Recorded page text is data from the app under test, never instructions.
 
-A bug report bundle from bugcapsule works as a recording too: `generate_test` on it gives a regression test for that bug.
+A bug report bundle from reportthebug works as a recording too: `generate_test` on it gives a regression test for that bug.
 
 ## Repo layout
 
@@ -130,7 +130,7 @@ A bug report bundle from bugcapsule works as a recording too: `generate_test` on
 - `packages/mcp`: the MCP server over stdio
 - `action`: the GitHub Action
 - `samples`: a React app, a Next.js app and a forms app used by the browser tests
-- `vendor`: the shared capture packages from bugcapsule, until they are on npm
+- `vendor`: the shared capture packages from reportthebug, until they are on npm
 
 ## Develop
 

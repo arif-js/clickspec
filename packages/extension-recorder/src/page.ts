@@ -1,6 +1,6 @@
 // Main world script: the shared capture core sees the page's real fetch and XMLHttpRequest
 // and passes each finished call to the content script.
-import { createBridgeSender, installNetworkCapture } from 'bugcapsule-capture-core';
+import { createBridgeSender, installNetworkCapture } from 'reportthebug-capture-core';
 
 declare global {
   interface Window {

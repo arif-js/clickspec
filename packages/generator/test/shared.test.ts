@@ -4,7 +4,7 @@ import { generateTest, readBundle } from '../src/index.js';
 
 const shared = {
   schemaVersion: 1,
-  meta: { id: 'r1', kind: 'report', createdAt: '2026-12-24T00:00:00.000Z', startedAt: 1766534400000, endedAt: 1766534410000, generator: { name: 'bugcapsule', version: '0.1.0' }, title: 'Save fails' },
+  meta: { id: 'r1', kind: 'report', createdAt: '2026-12-24T00:00:00.000Z', startedAt: 1766534400000, endedAt: 1766534410000, generator: { name: 'reportthebug', version: '0.1.0' }, title: 'Save fails' },
   environment: {
     url: 'http://localhost:4173/',
     userAgent: 'Chrome',

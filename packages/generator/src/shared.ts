@@ -1,6 +1,6 @@
 // Adapter between the shared capture bundle (used by bug reports and other capture tools)
 // and clickspec's recording bundle. A bug report can be turned into a regression test with it.
-import { MASKED_VALUE, parseBundle, type Bundle as SharedBundle, type NetworkEntry, type Step as SharedStep } from 'bugcapsule-bundle-schema';
+import { MASKED_VALUE, parseBundle, type Bundle as SharedBundle, type NetworkEntry, type Step as SharedStep } from 'reportthebug-bundle-schema';
 import { harSchema, type Bundle, type Candidate, type HarEntry, type Screenshot, type Step, type Target } from './schema.js';
 
 export { MASKED_VALUE };

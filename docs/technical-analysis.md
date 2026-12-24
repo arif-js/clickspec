@@ -16,13 +16,13 @@ User's repo · test file, HAR fixture, · baseline screenshots\
 GitHub Action · runs the tests on · every pull request\
 Pull request check · pass or fail, plus · screenshot diffs
 
-A recording flows from the extension to a zip, then to the generator, into the repo and through CI. The MCP server is a second door into the same CLI, and the highlighted capture core is the piece shared with bugcapsule.
+A recording flows from the extension to a zip, then to the generator, into the repo and through CI. The MCP server is a second door into the same CLI, and the highlighted capture core is the piece shared with reportthebug.
 
 ## Components and tech stack
 
-clickspec is a TypeScript monorepo (pnpm workspaces). It depends on the shared `capture-core`, `bundle-schema` and `ui-kit` packages that live in the bugcapsule repo and are published to npm. The recorder adds a test generator, a CLI and an MCP server on top.
+clickspec is a TypeScript monorepo (pnpm workspaces). It depends on the shared `capture-core`, `bundle-schema` and `ui-kit` packages that live in the reportthebug repo and are published to npm. The recorder adds a test generator, a CLI and an MCP server on top.
 
-| Package | What it does | Shared with bugcapsule |
+| Package | What it does | Shared with reportthebug |
 | --- | --- | --- |
 | `capture-core` | Records steps, DOM changes, network, console; masks secrets; reads and writes the bundle | Yes, the same package |
 | `bundle-schema` | Versioned zod schema for the recording bundle, so old bundles still load | Yes |
@@ -68,7 +68,7 @@ AI coding agents are a main target user, so the MCP server ships in version 1 as
 ### Agent workflows
 
 1. **Check my change:** after editing UI code, the agent runs `run_tests`, reads `explain_failure`, and fixes its code rather than the test.
-2. **Lock in a bug fix:** after fixing a bug from a bugcapsule report, the agent calls `generate_test` on that same bundle, so the bug can never quietly come back.
+2. **Lock in a bug fix:** after fixing a bug from a reportthebug report, the agent calls `generate_test` on that same bundle, so the bug can never quietly come back.
 3. **Tests from words (1.1):** the agent records a flow itself with `record_flow`, then generates the test.
 
 ### Safety rules for agents
