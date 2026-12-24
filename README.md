@@ -1,6 +1,21 @@
+<div align="center">
+
 # clickspec
 
-Record a flow in Chrome once, get a real Playwright test. Local first, nothing uploaded, with an MCP server so AI agents can generate, run and explain tests.
+**Record a flow in Chrome once and get a real Playwright test.**
+
+Everything stays on your machine. An MCP server lets AI agents generate, run and explain the tests.
+
+[![CI](https://github.com/arif-js/clickspec/actions/workflows/ci.yml/badge.svg)](https://github.com/arif-js/clickspec/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
+[![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](https://nodejs.org)
+
+[What you get](#what-you-get) · [Quick start](#quick-start) · [GitHub Action](#github-action) · [MCP server](#mcp-server-for-ai-agents) · [Develop](#develop) · [Docs](#docs)
+
+</div>
+
+---
 
 ![clickspec generating a Playwright test from a recording, passing, then failing on a CSS break with the screenshot diff](docs/media/demo.gif)
 
