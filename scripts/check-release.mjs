@@ -1,6 +1,6 @@
 // Checks that a release can be cut: every published package and server.json carry the same
 // version, and (with --tag) that the git tag matches it. With --publish it also refuses local
-// file dependencies (the vendored bugcapsule packages), which cannot work once published.
+// file dependencies (the vendored reportthebug packages), which cannot work once published.
 // Run in CI on every push, and by the release workflow before anything is published.
 import { readFileSync } from 'node:fs';
 

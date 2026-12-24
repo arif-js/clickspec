@@ -8,7 +8,7 @@ This is the single source of agent instructions for every tool. `CLAUDE.md` and 
 
 ## 1. What this is
 
-clickspec records a flow in Chrome once and turns it into a real Playwright test that runs on every pull request, with network replay, frozen time and screenshot checks. It is for solo devs, small teams, QA testers and people using AI coding agents. Stage: version 1 built, not published yet. Stack: TypeScript, pnpm workspaces, Chrome Manifest V3 extension (React and Vite for the popup with Raditail, esbuild for the scripts), Playwright, the shared capture core from bugcapsule, fflate, zod, the official MCP TypeScript SDK, Vitest.
+clickspec records a flow in Chrome once and turns it into a real Playwright test that runs on every pull request, with network replay, frozen time and screenshot checks. It is for solo devs, small teams, QA testers and people using AI coding agents. Stage: version 1 built, not published yet. Stack: TypeScript, pnpm workspaces, Chrome Manifest V3 extension (React and Vite for the popup with Raditail, esbuild for the scripts), Playwright, the shared capture core from reportthebug, fflate, zod, the official MCP TypeScript SDK, Vitest.
 
 ## 2. Source of truth docs
 
@@ -40,10 +40,10 @@ pnpm build:samples
 pnpm test:integration
 ```
 
-Refresh the vendored shared capture packages from a bugcapsule checkout:
+Refresh the vendored shared capture packages from a reportthebug checkout:
 
 ```
-node scripts/sync-capture-core.mjs ../bugcapsule
+node scripts/sync-capture-core.mjs ../reportthebug
 pnpm install
 ```
 
@@ -58,7 +58,7 @@ CI (`.github/workflows/ci.yml`) runs the unit job, the browser job and the Actio
 - `action/`: GitHub Action that runs the tests
 - `samples/`: the sample apps used by the browser tests (`todo-react`, `shop-next`, `forms`, and `action-demo` for the Action check)
 - `tests/integration/`: Playwright tests that record through the extension (test 9) and replay (tests 10 to 17)
-- `vendor/`: packed `bugcapsule-capture-core` and `bugcapsule-bundle-schema` from the bugcapsule repo, refreshed by `scripts/sync-capture-core.mjs`; never edit or copy their source here. When they are on npm, depend on them by version and delete `vendor/`
+- `vendor/`: packed `reportthebug-capture-core` and `reportthebug-bundle-schema` from the reportthebug repo, refreshed by `scripts/sync-capture-core.mjs`; never edit or copy their source here. When they are on npm, depend on them by version and delete `vendor/`
 - The extension uses capture-core for network capture; the generator reads shared bundles (bug reports) through `packages/generator/src/shared.ts`
 
 ## 5. Non negotiable rules

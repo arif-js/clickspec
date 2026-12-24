@@ -24,7 +24,7 @@
   },
   "pnpm": {
     "overrides": {
-      "bugcapsule-bundle-schema": "file:vendor/bugcapsule-bundle-schema-0.1.0.tgz"
+      "reportthebug-bundle-schema": "file:vendor/reportthebug-bundle-schema-0.1.0.tgz"
     }
   }
 }

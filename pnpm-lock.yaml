@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  bugcapsule-bundle-schema: file:vendor/bugcapsule-bundle-schema-0.1.0.tgz
+  reportthebug-bundle-schema: file:vendor/reportthebug-bundle-schema-0.1.0.tgz
 
 importers:
 
@@ -35,12 +35,6 @@ importers:
 
   packages/extension-recorder:
     dependencies:
-      bugcapsule-bundle-schema:
-        specifier: file:../../vendor/bugcapsule-bundle-schema-0.1.0.tgz
-        version: file:vendor/bugcapsule-bundle-schema-0.1.0.tgz
-      bugcapsule-capture-core:
-        specifier: file:../../vendor/bugcapsule-capture-core-0.1.0.tgz
-        version: file:vendor/bugcapsule-capture-core-0.1.0.tgz
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -59,6 +53,12 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
+      reportthebug-bundle-schema:
+        specifier: file:../../vendor/reportthebug-bundle-schema-0.1.0.tgz
+        version: file:vendor/reportthebug-bundle-schema-0.1.0.tgz
+      reportthebug-capture-core:
+        specifier: file:../../vendor/reportthebug-capture-core-0.1.0.tgz
+        version: file:vendor/reportthebug-capture-core-0.1.0.tgz
       tailwind-merge:
         specifier: ^2.5.4
         version: 2.6.2
@@ -96,12 +96,12 @@ importers:
 
   packages/generator:
     dependencies:
-      bugcapsule-bundle-schema:
-        specifier: file:../../vendor/bugcapsule-bundle-schema-0.1.0.tgz
-        version: file:vendor/bugcapsule-bundle-schema-0.1.0.tgz
       fflate:
         specifier: 0.8.4
         version: 0.8.4
+      reportthebug-bundle-schema:
+        specifier: file:../../vendor/reportthebug-bundle-schema-0.1.0.tgz
+        version: file:vendor/reportthebug-bundle-schema-0.1.0.tgz
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -990,14 +990,6 @@ packages:
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
 
-  bugcapsule-bundle-schema@file:vendor/bugcapsule-bundle-schema-0.1.0.tgz:
-    resolution: {integrity: sha512-l/T675RIqmICYyYugkFqzeH2B9dBQJr3TXE0/iYs+PHLHTe2JO0NH/zruKCuMbxI4tGD95xPcoNgsPXIa9IaRw==, tarball: file:vendor/bugcapsule-bundle-schema-0.1.0.tgz}
-    version: 0.1.0
-
-  bugcapsule-capture-core@file:vendor/bugcapsule-capture-core-0.1.0.tgz:
-    resolution: {integrity: sha512-i0ncm+PJBE8D/s6+fVr5QOBpcfIuDz5uowuM73ALODZ14vRJUwZnDWXzcSFWTFmCLh2DrFKc3l5rYPguPZMn2g==, tarball: file:vendor/bugcapsule-capture-core-0.1.0.tgz}
-    version: 0.1.0
-
   bytes@3.1.2:
     resolution: {integrity: sha512-/Nf7TyzTx6S3yRJObOAV7956r8cr2+Oj8AC5dt8wSP3BQAoeX58NoHyCU8P8zGkNXStjTSi6fzO6F0pBdcYbEg==}
     engines: {node: '>= 0.8'}
@@ -1726,6 +1718,14 @@ packages:
   readdirp@3.6.0:
     resolution: {integrity: sha512-hOS089on8RduqdbhvQ5Z37A0ESjsqz6qnRcffsMU3495FuTdqSm+7bhJ29JvIOsBDEEnan5DPu9t3To9VRlMzA==}
     engines: {node: '>=8.10.0'}
+
+  reportthebug-bundle-schema@file:vendor/reportthebug-bundle-schema-0.1.0.tgz:
+    resolution: {integrity: sha512-u18nTHIqDC7Kb8JME6F6HUz3Y62u+gCpcDOkuIPcR0RDbg7ieDDn8FgDV4WE+S7iAL6rxqTO+RMXow83cV5d4w==, tarball: file:vendor/reportthebug-bundle-schema-0.1.0.tgz}
+    version: 0.1.0
+
+  reportthebug-capture-core@file:vendor/reportthebug-capture-core-0.1.0.tgz:
+    resolution: {integrity: sha512-qC86LJO3NYbxVirQ/wEtk9wO3FtSJdBrhwloehSNIVckUSmLbSSolyvTjvyWKQULxJ9p4L/Xovi4o6BWGZW2jQ==, tarball: file:vendor/reportthebug-capture-core-0.1.0.tgz}
+    version: 0.1.0
 
   require-from-string@2.0.2:
     resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
@@ -2700,17 +2700,6 @@ snapshots:
       node-releases: 2.0.70
       update-browserslist-db: 1.4.1(browserslist@4.30.0)
 
-  bugcapsule-bundle-schema@file:vendor/bugcapsule-bundle-schema-0.1.0.tgz:
-    dependencies:
-      zod: 4.6.7
-
-  bugcapsule-capture-core@file:vendor/bugcapsule-capture-core-0.1.0.tgz:
-    dependencies:
-      bugcapsule-bundle-schema: file:vendor/bugcapsule-bundle-schema-0.1.0.tgz
-      fflate: 0.8.4
-      rrweb: 2.4.2
-      zod: 4.6.7
-
   bytes@3.1.2: {}
 
   call-bind-apply-helpers@1.0.2:
@@ -3295,6 +3284,17 @@ snapshots:
   readdirp@3.6.0:
     dependencies:
       picomatch: 2.3.2
+
+  reportthebug-bundle-schema@file:vendor/reportthebug-bundle-schema-0.1.0.tgz:
+    dependencies:
+      zod: 4.6.7
+
+  reportthebug-capture-core@file:vendor/reportthebug-capture-core-0.1.0.tgz:
+    dependencies:
+      fflate: 0.8.4
+      reportthebug-bundle-schema: file:vendor/reportthebug-bundle-schema-0.1.0.tgz
+      rrweb: 2.4.2
+      zod: 4.6.7
 
   require-from-string@2.0.2: {}
 

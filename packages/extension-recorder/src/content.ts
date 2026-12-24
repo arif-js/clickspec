@@ -1,5 +1,5 @@
 // Isolated world content script: turns user actions into steps and forwards network records from the page script.
-import { listenBridge } from 'bugcapsule-capture-core';
+import { listenBridge } from 'reportthebug-capture-core';
 import { harEntryFromShared } from 'clickspec-generator/browser';
 import type { Step, Target } from 'clickspec-generator/browser';
 import { clickTarget, isMaskedField, targetFor, uniqueCss } from './locate.js';
