@@ -1,8 +1,9 @@
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const here = path.dirname(new URL(import.meta.url).pathname);
+const here = path.dirname(fileURLToPath(import.meta.url));
 const pub = path.join(here, 'public');
 const port = Number(process.env.PORT ?? 4300);
 const users = { [process.env.SAMPLE_USER ?? 'tester@example.com']: process.env.SAMPLE_PASSWORD ?? 'correct horse' };

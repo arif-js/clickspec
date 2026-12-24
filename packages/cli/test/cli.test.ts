@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, statSync, symlinkSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { generate, insideRoot, listRecordings, update } from '../src/index.js';
+import { fileFilter, generate, insideRoot, listRecordings, relativePath, update } from '../src/index.js';
 import { hasBrowser, makeProject, repoRoot, startFixtureApp, type FixtureApp } from './fixture-app.js';
 
 const bin = path.join(repoRoot, 'packages', 'cli', 'dist', 'bin.js');
@@ -42,6 +42,14 @@ describe('18. doctor', () => {
 });
 
 describe('paths and recordings', () => {
+  it('gives Playwright a filter that matches exactly the file, on every system', () => {
+    const file = path.join(os.tmpdir(), 'tests', 'cart (v2) + more', 'checkout.spec.ts');
+    const filter = new RegExp(fileFilter(os.tmpdir(), file), 'gi');
+    expect(filter.test(file)).toBe(true);
+    expect(new RegExp(filter.source, 'gi').test(file.replace('checkout.spec', 'checkout-spec'))).toBe(false);
+    expect(relativePath(os.tmpdir(), file)).toBe('tests/cart (v2) + more/checkout.spec.ts');
+  });
+
   it('lists recordings in the project', () => {
     const project = makeProject(app.url, ['a', 'b']);
     const recs = listRecordings(project);

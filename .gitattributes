@@ -1,0 +1,2 @@
+# Windows would otherwise check files out with other line endings, and tests compare them byte for byte.
+* text=auto eol=lf
