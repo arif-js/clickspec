@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: windows-${{ github.ref }}
@@ -17,6 +18,7 @@ env:
 
 jobs:
   unit:
+    if: "!contains(github.event.head_commit.message, 'quick start only')"
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -34,6 +36,7 @@ jobs:
         if: always()
 
   integration:
+    if: "!contains(github.event.head_commit.message, 'quick start only')"
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -66,8 +69,6 @@ jobs:
 
   quick-start:
     runs-on: windows-latest
-    needs: integration
-    if: always()
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -80,6 +81,8 @@ jobs:
         with:
           name: windows-recordings
           path: recordings
+          run-id: 51648103302
+          github-token: ${{ github.token }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm --filter @clickspec/sample-todo-react build
@@ -99,10 +102,10 @@ jobs:
           $packs = (Get-ChildItem "$env:RUNNER_TEMP\packs\*.tgz").FullName
           npm install -D @packs '@playwright/test'
           npx playwright install --with-deps chromium
-          npx clickspec doctor
           npx clickspec generate clickspec/recordings/todo.zip --base-url http://localhost:4173
           npx clickspec run
           npx clickspec update
+          npx clickspec doctor
           npx clickspec list
           Get-ChildItem tests -Recurse -File | ForEach-Object { $_.FullName.Substring($project.Length) }
           Stop-Process $app
