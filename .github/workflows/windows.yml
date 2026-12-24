@@ -1,0 +1,108 @@
+name: Windows check
+
+# Runs only on this branch. It is not meant for main.
+on:
+  push:
+    branches: [test/windows-quick-start]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  unit:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test
+      - run: pnpm lint
+        if: always()
+
+  integration:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm build:samples
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:integration
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-recordings
+          path: tests/integration/.out
+          include-hidden-files: true
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: windows-integration-report
+          path: |
+            playwright-report/integration
+            test-results/integration
+          if-no-files-found: ignore
+
+  quick-start:
+    runs-on: windows-latest
+    needs: integration
+    if: always()
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-recordings
+          path: recordings
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @clickspec/sample-todo-react build
+      - name: Pack the packages as npm would serve them
+        run: pnpm --filter clickspec --filter clickspec-generator exec pnpm pack --pack-destination "$env:RUNNER_TEMP\packs"
+      - name: Quick start in a new project, in a folder with a space
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $repo = (Get-Location).Path
+          $app = Start-Process node -ArgumentList 'samples/todo-react/server.mjs' -PassThru -WindowStyle Hidden
+          $project = Join-Path $env:RUNNER_TEMP 'my shop'
+          New-Item -ItemType Directory "$project\clickspec\recordings" | Out-Null
+          Copy-Item "$repo\recordings\todo.clickspec.zip" "$project\clickspec\recordings\todo.zip"
+          Set-Location $project
+          npm init -y | Out-Null
+          $packs = (Get-ChildItem "$env:RUNNER_TEMP\packs\*.tgz").FullName
+          npm install -D @packs '@playwright/test'
+          npx playwright install --with-deps chromium
+          npx clickspec doctor
+          npx clickspec generate clickspec/recordings/todo.zip --base-url http://localhost:4173
+          npx clickspec run
+          npx clickspec update
+          npx clickspec list
+          Get-ChildItem tests -Recurse -File | ForEach-Object { $_.FullName.Substring($project.Length) }
+          Stop-Process $app
