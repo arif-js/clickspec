@@ -40,13 +40,6 @@ pnpm build:samples
 pnpm test:integration
 ```
 
-Refresh the vendored shared capture packages from a reportthebug checkout:
-
-```
-node scripts/sync-capture-core.mjs ../reportthebug
-pnpm install
-```
-
 CI (`.github/workflows/ci.yml`) runs the unit job, the browser job and the Action check on every push and pull request.
 
 ## 4. Architecture map
@@ -58,7 +51,7 @@ CI (`.github/workflows/ci.yml`) runs the unit job, the browser job and the Actio
 - `action/`: GitHub Action that runs the tests
 - `samples/`: the sample apps used by the browser tests (`todo-react`, `shop-next`, `forms`, and `action-demo` for the Action check)
 - `tests/integration/`: Playwright tests that record through the extension (test 9) and replay (tests 10 to 17)
-- `vendor/`: packed `reportthebug-capture-core` and `reportthebug-bundle-schema` from the reportthebug repo, refreshed by `scripts/sync-capture-core.mjs`; never edit or copy their source here. When they are on npm, depend on them by version and delete `vendor/`
+- `reportthebug-capture-core` and `reportthebug-bundle-schema` come from npm at an exact version, from the reportthebug repo; never copy their source here
 - The extension uses capture-core for network capture; the generator reads shared bundles (bug reports) through `packages/generator/src/shared.ts`
 
 ## 5. Non negotiable rules

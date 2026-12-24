@@ -1,10 +1,10 @@
 name: Release
 
 # Runs only when a version tag such as v0.1.0 is pushed. Nothing here runs on a normal push.
-# It checks the versions (and refuses the vendored reportthebug packages, which must be on npm
-# first), runs every check, publishes clickspec-generator, clickspec and clickspec-mcp to
-# npm through OIDC Trusted Publishing (no stored token), creates the GitHub Release with the
-# tarballs and the recorder extension zip, and then publishes server.json to the MCP Registry.
+# It checks the versions (and refuses local file dependencies), runs every check, publishes
+# clickspec-generator, clickspec and clickspec-mcp to npm through OIDC Trusted Publishing (no
+# stored token), creates the GitHub Release with the tarballs and the recorder extension zip,
+# and then publishes server.json to the MCP Registry.
 #
 # npm Trusted Publisher, set once per package on npmjs.com:
 #   owner: arif-js · repo: clickspec · workflow: release.yml
@@ -49,7 +49,7 @@ jobs:
           npm install -g npm@^11.5.1
           version="${GITHUB_REF_NAME#v}"
           for pkg in clickspec-generator clickspec clickspec-mcp; do
-            file="dist-packs/$(echo "$pkg" | sed 's/^@//; s/\//-/')-${version}.tgz"
+            file="./dist-packs/$(echo "$pkg" | sed 's/^@//; s/\//-/')-${version}.tgz"
             if npm view "${pkg}@${version}" version > /dev/null 2>&1; then
               echo "${pkg}@${version} is already on npm; skipping."
             else
