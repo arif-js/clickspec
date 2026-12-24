@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync }
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { DEFAULT_TEST_DIR, readBundle, writeProject, type ProjectSettings, type ScanFinding } from 'clickspec-generator';
-import { playwrightCli, readReport, resolveFromRoot, runPlaywright, tempDir, type TestOutcome } from './playwright.js';
+import { fileFilter, playwrightCli, readReport, relativePath, resolveFromRoot, runPlaywright, tempDir, type TestOutcome } from './playwright.js';
 
 /** The project folder with links followed, so it compares equal to the paths insideRoot returns. */
 export function projectRoot(root: string): string {
@@ -103,14 +103,14 @@ export async function generate(options: GenerateOptions): Promise<GenerateResult
       result.warnings.push('Skipped the 10 run check because @playwright/test is not installed here.');
       return result;
     }
-    const rel = path.relative(root, written.testFile);
+    const filter = fileFilter(root, written.testFile);
     const quiet = options.quiet ?? false;
-    await runPlaywright({ root, configFile: written.configFile, args: [rel, '--update-snapshots=all', '--project=chromium'], quiet });
+    await runPlaywright({ root, configFile: written.configFile, args: [filter, '--update-snapshots=all', '--project=chromium'], quiet });
     const tmpJson = path.join(tempDir('clickspec-flake'), 'report.json');
     const run = await runPlaywright({
       root,
       configFile: written.configFile,
-      args: [rel, `--repeat-each=${runs}`, '--update-snapshots=none', '--project=chromium'],
+      args: [filter, `--repeat-each=${runs}`, '--update-snapshots=none', '--project=chromium'],
       jsonFile: tmpJson,
       quiet
     });
@@ -164,7 +164,7 @@ export async function runTests(options: RunTestsOptions): Promise<RunTestsResult
   const root = projectRoot(options.root);
   const configFile = configFor(root, options.testDir);
   const args: string[] = [];
-  for (const f of options.files ?? []) args.push(path.relative(root, insideRoot(root, f)));
+  for (const f of options.files ?? []) args.push(fileFilter(root, insideRoot(root, f)));
   if (options.grep) args.push('--grep', options.grep);
   args.push(`--update-snapshots=${options.updateSnapshots ?? 'none'}`);
   if (options.repeatEach) args.push(`--repeat-each=${options.repeatEach}`);
@@ -198,7 +198,7 @@ export async function update(options: RunTestsOptions): Promise<RunTestsResult &
   const before = new Map(listFiles(dir).filter((f) => f.endsWith('.png')).map((f) => [f, statSync(f).mtimeMs]));
   const result = await runTests({ ...options, updateSnapshots: 'changed' });
   const updated = listFiles(dir).filter((f) => f.endsWith('.png') && before.get(f) !== statSync(f).mtimeMs);
-  return { ...result, updated: updated.map((f) => path.relative(root, f)) };
+  return { ...result, updated: updated.map((f) => relativePath(root, f)) };
 }
 
 export interface DoctorCheck {
@@ -288,7 +288,7 @@ export function listRecordings(root: string): RecordingInfo[] {
   };
   walk(base, 0);
   return found.sort().map((file) => {
-    const rel = path.relative(base, file);
+    const rel = relativePath(base, file);
     try {
       const b = readBundle(new Uint8Array(readFileSync(file)));
       return {

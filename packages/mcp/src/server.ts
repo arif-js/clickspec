@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { configFor, generate, insideRoot, listRecordings, projectRoot, readReport, runTests, tempDir, type TestOutcome } from 'clickspec';
+import { configFor, generate, insideRoot, listRecordings, projectRoot, readReport, relativePath as rel, runTests, tempDir, type TestOutcome } from 'clickspec';
 import { DEFAULT_TEST_DIR } from 'clickspec-generator';
 
 export const SERVER_NAME = 'clickspec';
@@ -21,10 +21,6 @@ function image(file: string): Content | undefined {
 
 function fail(message: string) {
   return { isError: true, content: [text(message)] };
-}
-
-function rel(root: string, file: string): string {
-  return path.relative(root, file);
 }
 
 function summarize(root: string, t: TestOutcome) {
