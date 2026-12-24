@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Account</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<h1>Your account</h1>
+<p id="who" class="muted">Loading</p>
+<p id="checked" class="muted"></p>
+<button type="button" id="refresh">Refresh</button>
+<script>
+const token = localStorage.getItem('token');
+if (!token) location.href = '/login';
+async function load() {
+  const res = await fetch('/api/me', { headers: { authorization: 'Bearer ' + token } });
+  if (res.status === 401) { location.href = '/login'; return; }
+  const me = await res.json();
+  document.getElementById('who').textContent = 'Signed in as ' + me.name;
+  document.getElementById('checked').textContent = 'Checked at ' + new Date().toLocaleTimeString('en-US');
+}
+document.getElementById('refresh').addEventListener('click', load);
+load();
+</script>
+</body></html>

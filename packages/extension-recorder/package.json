@@ -1,0 +1,36 @@
+{
+  "name": "@clickspec/extension-recorder",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension that records a flow in one tab and exports a clickspec recording bundle",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:test": "node build.mjs --test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "clickspec-generator": "workspace:*",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "raditail": "0.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "^2.5.4",
+    "bugcapsule-bundle-schema": "file:../../vendor/bugcapsule-bundle-schema-0.1.0.tgz",
+    "bugcapsule-capture-core": "file:../../vendor/bugcapsule-capture-core-0.1.0.tgz"
+  },
+  "devDependencies": {
+    "@radix-ui/react-slot": "^1.0.2",
+    "@types/chrome": "0.3.10",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "autoprefixer": "^10.4.20",
+    "esbuild": "0.28.2",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "vite": "8.4.5"
+  }
+}

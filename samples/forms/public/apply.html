@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Apply</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<h1>Apply for the beta</h1>
+<form id="apply">
+  <label for="name">Full name</label>
+  <input id="name" type="text" required>
+  <label for="resume">Resume</label>
+  <input id="resume" type="file">
+  <label><input id="agree" type="checkbox"> I agree to be contacted</label>
+  <button type="submit">Send application</button>
+</form>
+<p><a href="/help" target="_blank">Open help</a></p>
+<iframe id="newsletter" title="Newsletter" src="/newsletter"></iframe>
+<p id="result" class="muted"></p>
+<p class="muted">Form opened at <span id="opened"></span></p>
+<script>
+document.getElementById('opened').textContent = new Date().toISOString();
+document.getElementById('apply').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const file = document.getElementById('resume').files[0];
+  const res = await fetch('/api/apply', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      requestId: crypto.randomUUID(),
+      name: document.getElementById('name').value,
+      resume: file ? file.name : null,
+      agree: document.getElementById('agree').checked
+    })
+  });
+  const data = await res.json();
+  document.getElementById('result').textContent = 'Application received, number ' + data.number;
+});
+</script>
+</body></html>

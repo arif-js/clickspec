@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Help</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<h1>Help</h1>
+<p>Fill in the form and press Send application.</p>
+<button type="button" id="helpful">Mark helpful</button>
+<p id="thanks" class="muted"></p>
+<script>
+document.getElementById('helpful').addEventListener('click', async () => {
+  const res = await fetch('/api/helpful', { method: 'POST' });
+  const data = await res.json();
+  document.getElementById('thanks').textContent = 'Thanks, ' + data.count + ' people found this helpful';
+});
+</script>
+</body></html>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Newsletter</title><link rel="stylesheet" href="/style.css"></head>
+<body style="margin: 8px">
+<form id="news">
+  <label for="news-email">Newsletter email</label>
+  <input id="news-email" type="email">
+  <button type="submit">Join</button>
+</form>
+<p id="joined" class="muted"></p>
+<script>
+document.getElementById('news').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const res = await fetch('/api/newsletter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: document.getElementById('news-email').value }) });
+  const data = await res.json();
+  document.getElementById('joined').textContent = data.message;
+});
+</script>
+</body></html>

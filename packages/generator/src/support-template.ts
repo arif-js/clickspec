@@ -1,0 +1,203 @@
+/** The helper file written next to generated tests. It belongs to the user's repo, so tests keep working without clickspec. */
+export const SUPPORT_FILE_NAME = 'clickspec.support.ts';
+
+export const SUPPORT_SOURCE = `// Written by clickspec. Safe to edit: generated tests only need the exports below.
+import { test, type BrowserContext, type Route } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+interface HarEntry {
+  request: { method: string; url: string; postData?: { mimeType: string; text: string } };
+  response: {
+    status: number;
+    headers: { name: string; value: string }[];
+    content: { mimeType?: string; text?: string; encoding?: string };
+  };
+}
+
+export interface ReplayOptions {
+  har: string;
+  recordedAt: number;
+  seed: number;
+  ignoreFields?: string[];
+  passthrough?: string[];
+  allowLive?: boolean;
+}
+
+const DEFAULT_PASSTHROUGH = ['/_next/', '_rsc=', '/@vite/', '/@fs/', '/__vite', 'hot-update', '/sockjs-node', 'favicon.ico'];
+const SKIPPED_RESPONSE_HEADERS = ['content-encoding', 'content-length', 'transfer-encoding', 'connection', 'set-cookie'];
+
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+  if (value && typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    return '{' + Object.keys(obj).sort().map((k) => JSON.stringify(k) + ':' + stableStringify(obj[k])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+
+function dropFields(value: unknown, fields: Set<string>): unknown {
+  if (Array.isArray(value)) return value.map((v) => dropFields(v, fields));
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) if (!fields.has(k)) out[k] = dropFields(v, fields);
+    return out;
+  }
+  return value;
+}
+
+export function normalizeBody(text: string | null | undefined, mimeType: string, ignore: Set<string>): string {
+  if (!text) return '';
+  if (mimeType.includes('json') || /^[\\[{]/.test(text.trim())) {
+    try {
+      return stableStringify(dropFields(JSON.parse(text), ignore));
+    } catch {
+      return text;
+    }
+  }
+  if (mimeType.includes('x-www-form-urlencoded')) {
+    const params = new URLSearchParams(text);
+    const kept = [...params.entries()].filter(([k]) => !ignore.has(k)).sort(([a], [b]) => a.localeCompare(b));
+    return new URLSearchParams(kept).toString();
+  }
+  return text;
+}
+
+/** Fields whose recorded value was masked match any value. */
+const MASKED = new Set(['***', '[masked]']);
+
+function maskedKeys(text: string | undefined, into: Set<string>): void {
+  if (!text) return;
+  try {
+    const walk = (v: unknown) => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === 'object') {
+        for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+          if (typeof x === 'string' && MASKED.has(x)) into.add(k);
+          else walk(x);
+        }
+      }
+    };
+    walk(JSON.parse(text));
+  } catch {
+    for (const [k, v] of new URLSearchParams(text)) if (MASKED.has(v)) into.add(k);
+  }
+}
+
+export function normalizeUrl(raw: string, ignore: Set<string>): string {
+  const u = new URL(raw);
+  const params = [...u.searchParams.entries()].filter(([k]) => !ignore.has(k)).sort(([a], [b]) => a.localeCompare(b));
+  const qs = new URLSearchParams(params).toString();
+  return u.pathname + (qs ? '?' + qs : '');
+}
+
+export interface Replay {
+  unmatched: string[];
+  check(): void;
+}
+
+export async function setupReplay(context: BrowserContext, options: ReplayOptions): Promise<Replay> {
+  const ignore = new Set(options.ignoreFields ?? []);
+  const passthrough = [...DEFAULT_PASSTHROUGH, ...(options.passthrough ?? [])];
+  const har = JSON.parse(readFileSync(options.har, 'utf8')) as { log: { entries: HarEntry[] } };
+  interface Candidate {
+    entry: HarEntry;
+    url: string;
+    body: string;
+    ignore: Set<string>;
+    used: boolean;
+  }
+  const byPath = new Map<string, Candidate[]>();
+  const keyOf = (method: string, url: string) => method.toUpperCase() + ' ' + new URL(url).pathname;
+  for (const e of har.log.entries) {
+    const masked = new Set(ignore);
+    maskedKeys(e.request.postData?.text, masked);
+    for (const [k, v] of new URL(e.request.url).searchParams) if (MASKED.has(v)) masked.add(k);
+    const key = keyOf(e.request.method, e.request.url);
+    const list = byPath.get(key) ?? [];
+    list.push({
+      entry: e,
+      url: normalizeUrl(e.request.url, masked),
+      body: normalizeBody(e.request.postData?.text, e.request.postData?.mimeType ?? '', masked),
+      ignore: masked,
+      used: false
+    });
+    byPath.set(key, list);
+  }
+  const find = (method: string, url: string, body: string | null, mime: string): HarEntry | undefined => {
+    const list = byPath.get(keyOf(method, url));
+    if (!list) return undefined;
+    const matches = list.filter((c) => c.url === normalizeUrl(url, c.ignore) && c.body === normalizeBody(body, mime, c.ignore));
+    if (!matches.length) return undefined;
+    const next = matches.find((c) => !c.used) ?? matches[matches.length - 1]!;
+    next.used = true;
+    return next.entry;
+  };
+  const replay: Replay = {
+    unmatched: [],
+    check() {
+      if (replay.unmatched.length) {
+        const list = replay.unmatched.join(', ');
+        replay.unmatched = [];
+        throw new Error('Request not in the recording: ' + list + '. Record the flow again, add the field to ignoreFields, or set CLICKSPEC_LIVE=1 to let it reach the live server.');
+      }
+    }
+  };
+
+  await context.clock.setFixedTime(new Date(options.recordedAt));
+  await context.addInitScript((seed: number) => {
+    let s = seed >>> 0;
+    Math.random = () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }, options.seed);
+
+  await context.route('**/*', async (route: Route) => {
+    const request = route.request();
+    const type = request.resourceType();
+    if (type !== 'fetch' && type !== 'xhr') return route.fallback();
+    const url = request.url();
+    if (!/^https?:/.test(url) || passthrough.some((p) => url.includes(p))) return route.fallback();
+    const normalizedUrl = normalizeUrl(url, ignore);
+    const entry = find(request.method(), url, request.postData(), request.headers()['content-type'] ?? '');
+    if (!entry) {
+      replay.unmatched.push(request.method() + ' ' + normalizedUrl);
+      if (options.allowLive) return route.fallback();
+      return route.fulfill({ status: 599, contentType: 'text/plain', body: 'clickspec: request not in the recording' });
+    }
+    const headers: Record<string, string> = {};
+    for (const h of entry.response.headers) if (!SKIPPED_RESPONSE_HEADERS.includes(h.name.toLowerCase())) headers[h.name] = h.value;
+    const text = entry.response.content.text ?? '';
+    const body = entry.response.content.encoding === 'base64' ? Buffer.from(text, 'base64') : text;
+    return route.fulfill({ status: entry.response.status, headers, body });
+  });
+  return replay;
+}
+
+/** Run one recorded step as a named test step, and name any request that was not in the recording. */
+export async function step(replay: Replay, title: string, body: () => Promise<void>): Promise<void> {
+  await test.step(title, async () => {
+    try {
+      await body();
+    } catch (error) {
+      if (replay.unmatched.length) {
+        test.info().annotations.push({ type: 'clickspec-unmatched', description: replay.unmatched.join(', ') });
+        replay.check();
+      }
+      throw error;
+    }
+    replay.check();
+  });
+}
+
+export function secret(name: string): string {
+  const value = process.env[name];
+  if (value === undefined || value === '') {
+    throw new Error('Set the environment variable ' + name + ' before running this test. clickspec never saves secret field values.');
+  }
+  return value;
+}
+`;

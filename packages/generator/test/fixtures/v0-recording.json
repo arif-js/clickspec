@@ -1,0 +1,15 @@
+{
+  "format": "clickspec",
+  "name": "Old login",
+  "startUrl": "http://localhost:4173/login",
+  "recordedAt": 1766534400000,
+  "steps": [
+    { "action": "goto", "url": "http://localhost:4173/login", "time": 0 },
+    { "action": "type", "selector": "#user", "value": "a", "time": 100 },
+    { "action": "press", "value": "Enter", "time": 200 },
+    { "action": "click", "testId": "logout", "selector": "button.logout", "time": 300 }
+  ],
+  "requests": [
+    { "method": "POST", "url": "http://localhost:4173/api/login", "status": 200, "requestBody": "{\"user\":\"a\"}", "body": "{\"ok\":true}" }
+  ]
+}

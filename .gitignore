@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.clickspec/
+*.log
+.env
+.env.*
+.tmp/
+samples/*/.next/
+samples/*/out/
+dist-test/
+tests/integration/.out/
+demo-out/
+samples/action-demo/recordings/todo.zip
+
+# Private maintainer notes, never committed
+/STATUS.md
+/.agents/skills/release-mcp-package/
+/.claude/skills/release-mcp-package

@@ -1,0 +1,11 @@
+{
+  "name": "@clickspec/sample-action-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A small user project used to check the GitHub Action: clean code passes, a UI break fails",
+  "license": "MIT",
+  "devDependencies": {
+    "clickspec": "workspace:*",
+    "@playwright/test": "1.66.1"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "clickspec-generator",
+  "version": "0.1.0",
+  "description": "Turns a clickspec recording bundle into a Playwright test, a network fixture and screenshot checks",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    }
+  },
+  "files": [
+    "dist",
+    "templates",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "fflate": "0.8.4",
+    "zod": "4.6.7",
+    "bugcapsule-bundle-schema": "file:../../vendor/bugcapsule-bundle-schema-0.1.0.tgz"
+  },
+  "bundleDependencies": [
+    "bugcapsule-bundle-schema"
+  ]
+}

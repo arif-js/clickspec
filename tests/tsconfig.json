@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "DOM"],
+    "types": ["node", "chrome"],
+    "typeRoots": ["../node_modules/@types", "../packages/extension-recorder/node_modules/@types"]
+  },
+  "include": ["integration/**/*.ts"]
+}

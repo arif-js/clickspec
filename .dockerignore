@@ -1,0 +1,15 @@
+.git
+**/node_modules
+**/dist
+**/dist-test
+test-results
+playwright-report
+blob-report
+demo-out
+dist-packs
+tests/integration/.out
+samples/*/.next
+samples/*/out
+coverage
+.env
+.env.*

@@ -1,0 +1,66 @@
+name: clickspec tests
+description: Run clickspec Playwright tests on every pull request. Runs only in your own CI; nothing is uploaded anywhere else.
+inputs:
+  working-directory:
+    description: Folder of the project that holds the tests
+    default: '.'
+  test-dir:
+    description: Folder with the generated tests
+    default: tests/clickspec
+  base-url:
+    description: Address of the app under test; overrides clickspec.json
+    default: ''
+  start-command:
+    description: Command that starts the app in the background, if the tests do not start it themselves
+    default: ''
+  wait-on:
+    description: Address to wait for after start-command
+    default: ''
+  install-command:
+    description: Command that installs the project's dependencies; leave empty to skip
+    default: ''
+  clickspec-command:
+    description: How to call the clickspec CLI
+    default: npx clickspec
+runs:
+  using: composite
+  steps:
+    - name: Install dependencies
+      if: inputs.install-command != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.install-command }}
+    - name: Install the Playwright browser
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npx playwright install --with-deps chromium
+    - name: Start the app
+      if: inputs.start-command != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        nohup ${{ inputs.start-command }} > clickspec-app.log 2>&1 &
+        if [ -n "${{ inputs.wait-on }}" ]; then
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null "${{ inputs.wait-on }}"; then exit 0; fi
+            sleep 1
+          done
+          echo "The app did not answer at ${{ inputs.wait-on }}"
+          cat clickspec-app.log
+          exit 1
+        fi
+    - name: Run the tests
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CLICKSPEC_BASE_URL: ${{ inputs.base-url }}
+      run: |
+        if [ -z "$CLICKSPEC_BASE_URL" ]; then unset CLICKSPEC_BASE_URL; fi
+        ${{ inputs.clickspec-command }} run --out "${{ inputs.test-dir }}"
+    - name: Keep screenshot diffs
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: clickspec-results
+        path: ${{ inputs.working-directory }}/test-results/clickspec
+        if-no-files-found: ignore

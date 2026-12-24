@@ -1,0 +1,27 @@
+{
+  "name": "clickspec-mcp",
+  "mcpName": "io.github.arif-js/clickspec",
+  "version": "0.1.0",
+  "description": "Local MCP server for clickspec: AI agents list recordings, generate Playwright tests, run them and explain failures",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/server.js",
+  "types": "dist/server.d.ts",
+  "bin": {
+    "clickspec-mcp": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node ../../scripts/chmod.mjs dist/bin.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "clickspec": "workspace:*",
+    "clickspec-generator": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  }
+}
