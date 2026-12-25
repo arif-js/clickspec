@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/arif-js/clickspec/main/docs/media/icon.png" alt="clickspec icon: a computer mouse with its left button pressed and a check mark" width="112" height="112">
+
 # clickspec-generator
 
 The part of [clickspec](https://github.com/arif-js/clickspec) that turns a browser recording into a Playwright test, with the saved network calls and screenshot checks.
