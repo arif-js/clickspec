@@ -2,9 +2,10 @@
 // version, and (with --tag) that the git tag matches it. With --publish it also refuses local
 // file dependencies, which cannot work once published.
 // Run in CI on every push, and by the release workflow before anything is published.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const PUBLISHED = ['packages/generator', 'packages/cli', 'packages/mcp'];
+const REPOSITORY = 'git+https://github.com/arif-js/clickspec.git';
 const args = process.argv.slice(2);
 const tagIndex = args.indexOf('--tag');
 const tag = tagIndex >= 0 ? args[tagIndex + 1] : undefined;
@@ -14,7 +15,10 @@ const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const problems = [];
 const pkgs = PUBLISHED.map((dir) => read(`${dir}/package.json`));
 const version = pkgs[0].version;
-for (const pkg of pkgs) {
+for (const [i, pkg] of pkgs.entries()) {
+  // npm refuses provenance without the repository link, and shows an empty page without a README.
+  if (pkg.repository?.url !== REPOSITORY) problems.push(`${pkg.name} needs repository.url ${REPOSITORY}`);
+  if (!existsSync(`${PUBLISHED[i]}/README.md`)) problems.push(`${pkg.name} has no README.md`);
   if (pkg.private) problems.push(`${pkg.name} is marked private, so it cannot be published`);
   if (pkg.version !== version) problems.push(`${pkg.name} is ${pkg.version}, expected ${version}`);
   if (publish) {
