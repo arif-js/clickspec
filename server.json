@@ -9,6 +9,13 @@
     "subfolder": "packages/mcp"
   },
   "websiteUrl": "https://github.com/arif-js/clickspec#readme",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/arif-js/clickspec/main/docs/media/icon.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
   "version": "0.1.0",
   "packages": [
     {
