@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -127,5 +128,24 @@ describe.skipIf(!hasBrowser())('MCP with a browser', () => {
       app.broken.delete('a');
     }
     await client.close();
+  });
+});
+
+describe('clickspec-mcp options', () => {
+  const run = (...args: string[]) => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8' });
+
+  it('prints help and the package version', () => {
+    const help = run('--help');
+    expect(help.status).toBe(0);
+    expect(help.stdout).toContain('--root');
+    const pkg = JSON.parse(readFileSync(path.join(repoRoot, 'packages', 'mcp', 'package.json'), 'utf8')) as { version: string };
+    expect(run('--version').stdout.trim()).toBe(pkg.version);
+  });
+
+  it('explains an unknown option without a stack trace', () => {
+    const bad = run('--nope');
+    expect(bad.status).toBe(2);
+    expect(bad.stderr).toContain('Usage:');
+    expect(bad.stderr).not.toContain('    at ');
   });
 });

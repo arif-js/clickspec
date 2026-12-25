@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/arif-js/clickspec/main/docs/media/icon.png" alt="clickspec icon: a computer mouse with its left button pressed and a check mark" width="112" height="112">
+
 # clickspec
 
 **Record a flow in Chrome once and get a real Playwright test.**

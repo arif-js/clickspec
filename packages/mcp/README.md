@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="https://raw.githubusercontent.com/arif-js/clickspec/main/docs/media/icon.png" alt="clickspec icon: a computer mouse with its left button pressed and a check mark" width="112" height="112">
+
 # clickspec-mcp
 
 **A local MCP server that lets AI agents turn recorded browser flows into Playwright tests.**
@@ -48,7 +50,7 @@ claude mcp add clickspec -- npx -y clickspec-mcp
 }
 ```
 
-`--root` is your project folder. The default is the folder the server starts in. `--test-dir` changes where the tests are, which is `tests/clickspec` by default.
+`--root` is your project folder. The default is the folder the server starts in. `--test-dir` changes where the tests are, which is `tests/clickspec` by default. `--help` lists the options and `--version` prints the version.
 
 Recordings come from the clickspec Chrome extension. The [full guide](https://github.com/arif-js/clickspec#quick-start) shows how to load it and record a flow.
 
