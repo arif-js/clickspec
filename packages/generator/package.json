@@ -19,8 +19,26 @@
   "files": [
     "dist",
     "templates",
+    "README.md",
     "LICENSE"
   ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "playwright",
+    "test-generator",
+    "code-generation",
+    "e2e-testing",
+    "test-automation"
+  ],
+  "homepage": "https://github.com/arif-js/clickspec/tree/main/packages/generator#readme",
+  "bugs": "https://github.com/arif-js/clickspec/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arif-js/clickspec.git",
+    "directory": "packages/generator"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"

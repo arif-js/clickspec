@@ -12,8 +12,28 @@
   },
   "files": [
     "dist",
+    "README.md",
     "LICENSE"
   ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "playwright",
+    "test-automation",
+    "e2e-testing",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/arif-js/clickspec/tree/main/packages/mcp#readme",
+  "bugs": "https://github.com/arif-js/clickspec/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arif-js/clickspec.git",
+    "directory": "packages/mcp"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json && node ../../scripts/chmod.mjs dist/bin.js",
     "typecheck": "tsc -p tsconfig.json --noEmit"

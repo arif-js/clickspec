@@ -12,6 +12,7 @@ blob-report/
 samples/*/.next/
 samples/*/out/
 dist-test/
+dist-packs/
 tests/integration/.out/
 demo-out/
 samples/action-demo/recordings/todo.zip
