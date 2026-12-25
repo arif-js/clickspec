@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/icon.png" alt="clickspec icon: a green pointer and a check mark between code brackets" width="112" height="112">
+<img src="docs/media/icon.png" alt="clickspec icon: a computer mouse with its left button pressed and a check mark" width="112" height="112">
 
 # clickspec
 
