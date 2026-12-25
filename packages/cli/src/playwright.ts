@@ -22,6 +22,16 @@ export interface RunOutput {
   outputDir: string;
 }
 
+/** A path relative to the project, with forward slashes on every system, for output and reports. */
+export function relativePath(root: string, file: string): string {
+  return path.relative(root, file).split(path.sep).join('/');
+}
+
+/** Playwright reads a test file argument as a regular expression, so `\\` in a Windows path must be escaped. */
+export function fileFilter(root: string, file: string): string {
+  return path.relative(root, file).replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+}
+
 export function resolveFromRoot(root: string, id: string): string | undefined {
   try {
     return createRequire(path.join(path.resolve(root), 'noop.js')).resolve(id);
@@ -176,7 +186,7 @@ export function readReport(jsonFile: string, rootDir?: string): { tests: TestOut
         else status = (last?.status as TestOutcome['status']) ?? 'failed';
         const outcome: TestOutcome = {
           title: spec.title,
-          file: path.relative(process.cwd(), path.resolve(base, spec.file)),
+          file: relativePath(process.cwd(), path.resolve(base, spec.file)),
           project: t.projectName,
           status,
           runs: t.results.length,

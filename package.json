@@ -9,11 +9,11 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "pnpm -r --filter './packages/*' run build",
+    "build": "pnpm -r --filter \"./packages/*\" run build",
     "test": "pnpm run build && vitest run",
     "test:integration": "pnpm --filter @clickspec/extension-recorder build:test && playwright test -c tests/integration/playwright.config.ts",
     "lint": "node scripts/lint.mjs",
-    "typecheck": "pnpm run build && pnpm -r --filter './packages/*' run typecheck && tsc -p tests/tsconfig.json",
+    "typecheck": "pnpm run build && pnpm -r --filter \"./packages/*\" run typecheck && tsc -p tests/tsconfig.json",
     "build:samples": "pnpm --filter @clickspec/sample-todo-react build && pnpm --filter @clickspec/sample-shop-next build"
   },
   "devDependencies": {
