@@ -12,6 +12,7 @@ Your agent can generate a test from a recording, run it and explain why it faile
 [![CI](https://github.com/arif-js/clickspec/actions/workflows/ci.yml/badge.svg)](https://github.com/arif-js/clickspec/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/arif-js/clickspec/blob/main/LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
+[![Glama](https://glama.ai/mcp/servers/arif-js/clickspec/badges/score.svg)](https://glama.ai/mcp/servers/arif-js/clickspec)
 [![Node](https://img.shields.io/node/v/clickspec-mcp)](https://nodejs.org)
 
 [Setup](#setup) · [Tools](#tools) · [Safety rules](#safety-rules) · [Full guide](https://github.com/arif-js/clickspec#readme)

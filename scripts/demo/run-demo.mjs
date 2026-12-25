@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const demo = path.join(root, 'samples/action-demo');
 const out = path.join(root, 'demo-out');
-const cli = `node ${path.join(root, 'packages/cli/dist/bin.js')}`;
+const cli = `node "${path.join(root, 'packages/cli/dist/bin.js')}"`;
 mkdirSync(out, { recursive: true });
 mkdirSync(path.join(demo, 'recordings'), { recursive: true });
 copyFileSync(path.join(root, 'tests/integration/.out/todo.clickspec.zip'), path.join(demo, 'recordings/todo.zip'));
