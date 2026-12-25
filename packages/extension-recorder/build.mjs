@@ -1,7 +1,7 @@
 import { build as esbuild } from 'esbuild';
 import { build as vite } from 'vite';
 import react from '@vitejs/plugin-react';
-import { mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,13 +32,21 @@ await vite({
   build: { outDir: path.join(out, 'popup'), emptyOutDir: true, target: 'chrome120' }
 });
 
+const icons = {};
+mkdirSync(path.join(out, 'icons'), { recursive: true });
+for (const size of [16, 32, 48, 128]) {
+  icons[size] = `icons/icon-${size}.png`;
+  copyFileSync(path.join(here, icons[size]), path.join(out, icons[size]));
+}
+
 const pkg = JSON.parse(readFileSync(path.join(here, 'package.json'), 'utf8'));
 const manifest = {
   manifest_version: 3,
   name: 'clickspec recorder',
   description: 'Record a flow once and turn it into a Playwright test. Everything stays on your computer.',
   version: pkg.version,
-  action: { default_popup: 'popup/index.html', default_title: 'clickspec' },
+  icons,
+  action: { default_popup: 'popup/index.html', default_title: 'clickspec', default_icon: icons },
   background: { service_worker: 'background.js', type: 'module' },
   permissions: ['activeTab', 'scripting', 'storage', 'unlimitedStorage', 'downloads', 'tabs', 'webNavigation'],
   optional_host_permissions: ['http://*/*', 'https://*/*'],

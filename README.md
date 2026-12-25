@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/media/icon.png" alt="clickspec icon: a green pointer and a check mark between code brackets" width="112" height="112">
+
 # clickspec
 
 **Record a flow in Chrome once and get a real Playwright test.**
