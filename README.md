@@ -12,6 +12,7 @@ Everything stays on your machine. An MCP server lets AI agents generate, run and
 [![CI](https://github.com/arif-js/clickspec/actions/workflows/ci.yml/badge.svg)](https://github.com/arif-js/clickspec/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
+[![Glama](https://glama.ai/mcp/servers/arif-js/clickspec/badges/score.svg)](https://glama.ai/mcp/servers/arif-js/clickspec)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](https://nodejs.org)
 
 [What you get](#what-you-get) · [Quick start](#quick-start) · [GitHub Action](#github-action) · [MCP server](#mcp-server-for-ai-agents) · [Develop](#develop) · [Docs](#docs)
@@ -171,4 +172,5 @@ A tagged release publishes `clickspec-generator`, `clickspec` and `clickspec-mcp
 
 - [Technical analysis](docs/technical-analysis.md): architecture, components, MCP tools
 - [Edge cases](docs/edge-cases.md)
+- [Privacy policy](docs/privacy.md): what the recorder extension saves, and where
 - [Goals and test cases](docs/goals-and-tests.md): the definition of done for version 1
