@@ -6,7 +6,7 @@ import { configFor, generate, insideRoot, listRecordings, projectRoot, readRepor
 import { DEFAULT_TEST_DIR } from 'clickspec-generator';
 
 export const SERVER_NAME = 'clickspec';
-export const SERVER_VERSION = '0.1.0';
+export const SERVER_VERSION = '0.1.1';
 
 type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string };
 

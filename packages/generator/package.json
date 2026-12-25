@@ -1,6 +1,6 @@
 {
   "name": "clickspec-generator",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turns a clickspec recording bundle into a Playwright test, a network fixture and screenshot checks",
   "license": "MIT",
   "type": "module",

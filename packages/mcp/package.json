@@ -1,7 +1,7 @@
 {
   "name": "clickspec-mcp",
   "mcpName": "io.github.arif-js/clickspec",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local MCP server for clickspec: AI agents list recordings, generate Playwright tests, run them and explain failures",
   "license": "MIT",
   "type": "module",

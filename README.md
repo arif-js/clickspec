@@ -46,7 +46,7 @@ pnpm install
 pnpm build
 ```
 
-The extension is now in `packages/extension-recorder/dist`.
+The extension is now in `packages/extension-recorder/dist`. Or skip the build: download `clickspec-recorder-<version>.zip` from the [latest release](https://github.com/arif-js/clickspec/releases/latest) and unzip it.
 
 No app at hand? Start the todo sample on http://localhost:4173 and record that:
 
