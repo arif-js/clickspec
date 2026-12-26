@@ -53,7 +53,7 @@ claude mcp add clickspec -- npx -y clickspec-mcp
 
 `--root` is your project folder. The default is the folder the server starts in. `--test-dir` changes where the tests are, which is `tests/clickspec` by default. `--help` lists the options and `--version` prints the version.
 
-Recordings come from the clickspec Chrome extension. The [full guide](https://github.com/arif-js/clickspec#quick-start) shows how to load it and record a flow.
+Recordings come from the [ClickSpec Recorder Chrome extension](https://chromewebstore.google.com/detail/clickspec-recorder/mdddegliblgfbekpcfeiiolbppjggiam). The [full guide](https://github.com/arif-js/clickspec#quick-start) shows how to record a flow.
 
 ## Tools
 

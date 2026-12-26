@@ -37,7 +37,7 @@ npm install -D clickspec @playwright/test
 npx playwright install --with-deps chromium
 ```
 
-Recordings come from the clickspec Chrome extension. The [full guide](https://github.com/arif-js/clickspec#quick-start) shows how to load it and record a flow.
+Recordings come from the [ClickSpec Recorder Chrome extension](https://chromewebstore.google.com/detail/clickspec-recorder/mdddegliblgfbekpcfeiiolbppjggiam). The [full guide](https://github.com/arif-js/clickspec#quick-start) shows how to record a flow.
 
 ## Quick start
 

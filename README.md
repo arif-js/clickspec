@@ -9,6 +9,7 @@
 Everything stays on your machine. An MCP server lets AI agents generate, run and explain the tests.
 
 [![npm](https://img.shields.io/npm/v/clickspec)](https://www.npmjs.com/package/clickspec)
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/mdddegliblgfbekpcfeiiolbppjggiam?label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/clickspec-recorder/mdddegliblgfbekpcfeiiolbppjggiam)
 [![CI](https://github.com/arif-js/clickspec/actions/workflows/ci.yml/badge.svg)](https://github.com/arif-js/clickspec/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
@@ -23,7 +24,7 @@ Everything stays on your machine. An MCP server lets AI agents generate, run and
 
 ![clickspec generating a Playwright test from a recording, passing, then failing on a CSS break with the screenshot diff](docs/media/demo.gif)
 
-Status: version 1 works end to end (recorder extension, generator, CLI, GitHub Action, MCP server). The packages are on npm. The extension is not in the Chrome Web Store yet, so you build and load it by hand (steps below).
+Status: version 1 works end to end (recorder extension, generator, CLI, GitHub Action, MCP server). The packages are on npm and the recorder extension is on the [Chrome Web Store](https://chromewebstore.google.com/detail/clickspec-recorder/mdddegliblgfbekpcfeiiolbppjggiam).
 
 ## What you get
 
@@ -36,9 +37,11 @@ Status: version 1 works end to end (recorder extension, generator, CLI, GitHub A
 
 ## Quick start
 
-### Build the extension
+### Install the extension
 
-Until the extension is in the Chrome Web Store, build it from source (Node 20 or newer, pnpm):
+Install [ClickSpec Recorder from the Chrome Web Store](https://chromewebstore.google.com/detail/clickspec-recorder/mdddegliblgfbekpcfeiiolbppjggiam).
+
+To load it by hand instead, download `clickspec-recorder-<version>.zip` from the [latest release](https://github.com/arif-js/clickspec/releases/latest) and unzip it, or build it from source (Node 20 or newer, pnpm):
 
 ```
 git clone https://github.com/arif-js/clickspec
@@ -47,7 +50,7 @@ pnpm install
 pnpm build
 ```
 
-The extension is now in `packages/extension-recorder/dist`. Or skip the build: download `clickspec-recorder-<version>.zip` from the [latest release](https://github.com/arif-js/clickspec/releases/latest) and unzip it.
+Then open `chrome://extensions`, turn on Developer mode, press Load unpacked and pick the unzipped folder (or `packages/extension-recorder/dist`).
 
 No app at hand? Start the todo sample on http://localhost:4173 and record that:
 
@@ -67,10 +70,9 @@ npx playwright install --with-deps chromium
 
 Record:
 
-1. Load the extension: open `chrome://extensions`, turn on Developer mode, press Load unpacked and pick `packages/extension-recorder/dist`.
-2. Open your app, press the clickspec icon, give the flow a name and press Start. The page reloads once so its first requests are recorded too.
-3. Click through the flow. Press Add screen check where the screen should be compared, Ignore a region for live counters or ads, and Mark a secret field for anything private.
-4. Press Stop, then Export. The zip lands in your Downloads folder under `clickspec/`.
+1. Open your app, press the clickspec icon, give the flow a name and press Start. The page reloads once so its first requests are recorded too.
+2. Click through the flow. Press Add screen check where the screen should be compared, Ignore a region for live counters or ads, and Mark a secret field for anything private.
+3. Press Stop, then Export. The zip lands in your Downloads folder under `clickspec/`.
 
 Move the zip into your repo as `clickspec/recordings/<name>.zip`, start your app, then generate:
 
