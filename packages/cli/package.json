@@ -1,6 +1,6 @@
 {
   "name": "clickspec",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "clickspec command line: generate Playwright tests from recordings, run them, update screenshots, check your setup",
   "license": "MIT",
   "type": "module",

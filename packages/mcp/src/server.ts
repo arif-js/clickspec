@@ -7,7 +7,7 @@ import { DEFAULT_TEST_DIR, hashZip, noteCheckSchema, notesPathFor, readBundle, v
 import { FlowSessionManager } from './flow-session.js';
 
 export const SERVER_NAME = 'clickspec';
-export const SERVER_VERSION = '0.1.1';
+export const SERVER_VERSION = '0.2.0';
 
 type Content = { type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string };
 
