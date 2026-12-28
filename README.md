@@ -15,6 +15,7 @@ Everything stays on your machine. An MCP server lets AI agents generate, run and
 [![MCP](https://img.shields.io/badge/MCP-server-8A2BE2)](https://modelcontextprotocol.io)
 [![Glama](https://glama.ai/mcp/servers/arif-js/clickspec/badges/score.svg)](https://glama.ai/mcp/servers/arif-js/clickspec)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](https://nodejs.org)
+[![GitHub stars](https://img.shields.io/github/stars/arif-js/clickspec?style=social)](https://github.com/arif-js/clickspec)
 
 [What you get](#what-you-get) · [Quick start](#quick-start) · [GitHub Action](#github-action) · [MCP server](#mcp-server-for-ai-agents) · [Develop](#develop) · [Docs](#docs)
 
@@ -161,6 +162,12 @@ pnpm test
 pnpm build:samples
 pnpm test:integration
 ```
+
+## Support
+
+If clickspec helped you, please consider giving it a star on GitHub or leaving a review on the [Chrome Web Store](https://chromewebstore.google.com/detail/mdddegliblgfbekpcfeiiolbppjggiam/reviews).
+
+Found a bug or have a suggestion? Open an [issue](https://github.com/arif-js/clickspec/issues).
 
 ## License
 
