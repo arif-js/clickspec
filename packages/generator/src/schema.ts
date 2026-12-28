@@ -125,10 +125,25 @@ export const metaSchema = z.object({
 });
 export type Meta = z.infer<typeof metaSchema>;
 
+export const websocketMessageSchema = z.object({
+  t: z.number().nonnegative(),
+  direction: z.enum(['sent', 'received']),
+  data: z.string(),
+  binary: z.boolean().optional()
+});
+export type WebSocketMessage = z.infer<typeof websocketMessageSchema>;
+
+export const websocketRecordingSchema = z.object({
+  url: z.string(),
+  messages: z.array(websocketMessageSchema)
+});
+export type WebSocketRecording = z.infer<typeof websocketRecordingSchema>;
+
 export const bundleJsonSchema = z.object({
   version: z.literal(CURRENT_VERSION),
   meta: metaSchema,
-  steps: z.array(stepSchema)
+  steps: z.array(stepSchema),
+  websockets: z.array(websocketRecordingSchema).optional()
 });
 export type BundleJson = z.infer<typeof bundleJsonSchema>;
 

@@ -134,7 +134,18 @@ export function parseBundleJson(raw: unknown): z.infer<typeof bundleJsonSchema> 
 export function writeBundle(bundle: Bundle): Uint8Array {
   const clean = sanitizeBundle(bundle);
   const files: Zippable = {
-    'bundle.json': strToU8(JSON.stringify({ version: clean.version, meta: clean.meta, steps: clean.steps }, null, 2)),
+    'bundle.json': strToU8(
+      JSON.stringify(
+        {
+          version: clean.version,
+          meta: clean.meta,
+          steps: clean.steps,
+          ...(clean.websockets?.length ? { websockets: clean.websockets } : {})
+        },
+        null,
+        2
+      )
+    ),
     'network.har': strToU8(JSON.stringify(clean.har, null, 2))
   };
   const shots: Record<string, Uint8Array> = {};

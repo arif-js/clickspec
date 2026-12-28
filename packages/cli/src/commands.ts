@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { DEFAULT_TEST_DIR, readBundle, writeProject, type ProjectSettings, type ScanFinding } from 'clickspec-generator';
+import { DEFAULT_TEST_DIR, hashZip, notesPathFor, readBundle, recordingNotesSchema, validateNotes, writeProject, type ProjectSettings, type RecordingNotes, type ScanFinding } from 'clickspec-generator';
 import { fileFilter, playwrightCli, readReport, relativePath, resolveFromRoot, runPlaywright, tempDir, type TestOutcome } from './playwright.js';
 
 /** The project folder with links followed, so it compares equal to the paths insideRoot returns. */
@@ -39,6 +39,8 @@ export interface GenerateOptions {
   setup?: boolean;
   baseURL?: string;
   webServer?: string;
+  browsers?: string[];
+  devices?: string[];
   /** How many runs in a row must pass before the test is kept. 0 skips the check. */
   flakeRuns?: number;
   keepFlaky?: boolean;
@@ -73,11 +75,28 @@ function baselineDir(testFile: string): string {
 export async function generate(options: GenerateOptions): Promise<GenerateResult> {
   const root = projectRoot(options.root);
   const recording = insideRoot(root, options.recording);
-  const bundle = readBundle(new Uint8Array(readFileSync(recording)));
+  const zipBytes = new Uint8Array(readFileSync(recording));
+  const bundle = readBundle(zipBytes);
+  const sidecarWarnings: string[] = [];
+  let notes: RecordingNotes | undefined;
+  const nPath = notesPathFor(recording);
+  if (existsSync(nPath)) {
+    try {
+      const parsed = recordingNotesSchema.parse(JSON.parse(readFileSync(nPath, 'utf8')));
+      const checked = validateNotes(parsed, bundle, hashZip(zipBytes));
+      sidecarWarnings.push(...checked.warnings);
+      if (!checked.valid) sidecarWarnings.push(...checked.errors.map((e) => `Ignored invalid note: ${e}`));
+      else notes = checked.appliedNotes;
+    } catch (e) {
+      sidecarWarnings.push(`Ignored unreadable notes file: ${(e as Error).message}`);
+    }
+  }
   if (options.setup) bundle.meta.setup = true;
   const settings: ProjectSettings = {};
   if (options.baseURL) settings.baseURL = options.baseURL;
   if (options.webServer) settings.webServer = { command: options.webServer, url: options.baseURL ?? new URL(bundle.meta.startUrl).origin, reuseExistingServer: true };
+  if (options.browsers?.length) settings.browsers = options.browsers;
+  if (options.devices?.length) settings.devices = options.devices;
   const outDir = path.relative(root, insideRoot(root, options.outDir ?? DEFAULT_TEST_DIR));
   const written = writeProject(bundle, {
     root,
@@ -86,6 +105,7 @@ export async function generate(options: GenerateOptions): Promise<GenerateResult
     ...(options.ignoreFields ? { ignoreFields: options.ignoreFields } : {}),
     ...(options.passthrough ? { passthrough: options.passthrough } : {}),
     ...(options.auth ? { auth: options.auth } : {}),
+    ...(notes ? { notes } : {}),
     redact: options.redact ?? false,
     settings
   });
@@ -94,7 +114,7 @@ export async function generate(options: GenerateOptions): Promise<GenerateResult
     testFile: written.testFile,
     harFile: written.harFile,
     baselines: [],
-    warnings: written.warnings,
+    warnings: [...sidecarWarnings, ...written.warnings],
     findings: written.findings
   };
   const runs = options.flakeRuns ?? 10;
@@ -218,23 +238,40 @@ export async function doctor(root: string, testDir = DEFAULT_TEST_DIR): Promise<
   } else {
     const version = (JSON.parse(readFileSync(pwPkg, 'utf8')) as { version: string }).version;
     checks.push({ name: 'Playwright', ok: true, detail: `@playwright/test ${version}` });
-    let exe: string | undefined;
+    let core: Record<string, { executablePath(): string }> | undefined;
     try {
       const req = createRequire(pwPkg);
-      const core = req('playwright-core') as { chromium: { executablePath(): string } };
-      exe = core.chromium.executablePath();
+      core = req('playwright-core') as Record<string, { executablePath(): string }>;
     } catch (e) {
-      exe = undefined;
       checks.push({ name: 'Chromium browser', ok: false, detail: `could not ask Playwright where Chromium is: ${(e as Error).message}`, fix: 'npx playwright install chromium' });
     }
-    if (exe !== undefined) {
-      const ok = existsSync(exe);
-      checks.push({
-        name: 'Chromium browser',
-        ok,
-        detail: ok ? exe : `missing, Playwright expects it at ${exe}`,
-        ...(ok ? {} : { fix: 'npx playwright install --with-deps chromium' })
-      });
+    const settingsFile = path.join(path.resolve(root, testDir), 'clickspec.json');
+    let browsers = ['chromium'];
+    if (existsSync(settingsFile)) {
+      try {
+        const s = JSON.parse(readFileSync(settingsFile, 'utf8')) as { browsers?: string[] };
+        if (s.browsers?.length) browsers = s.browsers.map((b) => b.toLowerCase());
+      } catch {
+        // default to chromium
+      }
+    }
+    if (core) {
+      for (const b of browsers) {
+        const launcher = core[b];
+        const label = `${b[0]!.toUpperCase()}${b.slice(1)} browser`;
+        if (!launcher) {
+          checks.push({ name: label, ok: false, detail: `unknown Playwright browser "${b}"`, fix: `Check browsers in clickspec.json.` });
+          continue;
+        }
+        const exe = launcher.executablePath();
+        const ok = existsSync(exe);
+        checks.push({
+          name: label,
+          ok,
+          detail: ok ? exe : `missing, Playwright expects it at ${exe}`,
+          ...(ok ? {} : { fix: `npx playwright install --with-deps ${b}` })
+        });
+      }
     }
   }
   const dir = path.resolve(root, testDir);

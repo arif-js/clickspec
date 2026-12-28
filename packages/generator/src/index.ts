@@ -6,3 +6,5 @@ export * from './codegen.js';
 export * from './project.js';
 export { SUPPORT_FILE_NAME, SUPPORT_SOURCE } from './support-template.js';
 export * from './shared.js';
+export * from './notes.js';
+export * from './report.js';

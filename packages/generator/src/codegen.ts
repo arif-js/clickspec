@@ -1,6 +1,8 @@
 import type { Bundle, Step, Target } from './schema.js';
-import { frameRoot, pickLocator, quote } from './locators.js';
+import { frameRoot, pickLocatorCandidates, quote } from './locators.js';
 import { envNameFor, isSecretTarget } from './mask.js';
+import type { NoteCheck, RecordingNotes } from './notes.js';
+import type { BugEvidence } from './report.js';
 
 export interface CodegenOptions {
   /** File base name, also used for the HAR fixture and screenshot names. */
@@ -13,6 +15,14 @@ export interface CodegenOptions {
   auth?: string;
   /** Add a screenshot check after the last step. Default true. */
   finalScreenshot?: boolean;
+  /** Optional validated sidecar notes with step titles and extra expect checks. */
+  notes?: RecordingNotes;
+  /** Optional bug evidence from a ReportTheBug report to generate regression assertions. */
+  bugEvidence?: BugEvidence;
+  /** Optional reason to emit test.fixme(true, reason). */
+  fixmeReason?: string;
+  /** Replay recorded WebSocket messages via cs.replayWebSockets when present. */
+  replayWebSockets?: boolean;
 }
 
 export interface CodegenResult {
@@ -129,7 +139,7 @@ export function generateTest(bundle: Bundle, options: CodegenOptions): CodegenRe
 
   out(`import { test, expect } from '@playwright/test';`);
   out(`import path from 'node:path';`);
-  out(`import { setupReplay, step, secret } from './clickspec.support';`);
+  out(`import { setupReplay, step, secret, cs } from './clickspec.support';`);
   out();
   const use: string[] = [
     `viewport: { width: ${meta.viewport.width}, height: ${meta.viewport.height} }`,
@@ -142,7 +152,35 @@ export function generateTest(bundle: Bundle, options: CodegenOptions): CodegenRe
   use.forEach((u, i) => out(`  ${u}${i < use.length - 1 ? ',' : ''}`));
   out(`});`);
   out();
+  const notesByStep = new Map<string, { title?: string; checks?: NoteCheck[] }>();
+  for (const sn of options.notes?.steps ?? []) {
+    notesByStep.set(sn.step, { ...(sn.title ? { title: sn.title } : {}), ...(sn.checks ? { checks: sn.checks } : {}) });
+  }
   out(`test(${quote(meta.name)}, async ({ page, context }) => {`);
+  if (options.fixmeReason) {
+    out(`  test.fixme(true, ${quote(options.fixmeReason)});`);
+  }
+  const ev = options.bugEvidence;
+  if (ev && (ev.consoleErrors.length || ev.failedRequests.length || ev.graphqlErrors.length)) {
+    out(`  const capturedErrors: string[] = [];`);
+    out(`  page.on('pageerror', (err) => capturedErrors.push(err.message));`);
+    out(`  page.on('console', (msg) => { if (msg.type() === 'error') capturedErrors.push(msg.text()); });`);
+    if (ev.failedRequests.length || ev.graphqlErrors.length) {
+      out(`  const capturedFailedRequests: string[] = [];`);
+      out(`  const capturedGraphqlErrors: string[] = [];`);
+      out(`  page.on('response', async (res) => {`);
+      out(`    if (res.status() >= 400) capturedFailedRequests.push(res.request().method() + ' ' + res.status() + ' ' + res.url());`);
+      if (ev.graphqlErrors.length) {
+        out(`    if (res.status() === 200 && (res.headers()['content-type'] ?? '').includes('json')) {`);
+        out(`      try {`);
+        out(`        const body = await res.json() as { errors?: unknown[] };`);
+        out(`        if (Array.isArray(body.errors) && body.errors.length > 0) capturedGraphqlErrors.push(res.url());`);
+        out(`      } catch {}`);
+        out(`    }`);
+      }
+      out(`  });`);
+    }
+  }
   out(`  const dir = path.dirname(test.info().file);`);
   out(`  const replay = await setupReplay(context, {`);
   out(`    har: path.join(dir, 'fixtures', ${quote(`${name}.har`)}),`);
@@ -153,6 +191,11 @@ export function generateTest(bundle: Bundle, options: CodegenOptions): CodegenRe
   out(`    allowLive: process.env.CLICKSPEC_LIVE === '1'`);
   out(`  });`);
 
+  if (bundle.websockets?.length) {
+    out(`  await cs.replayWebSockets(page, ${JSON.stringify(bundle.websockets)});`);
+  } else if (bundle.har.log.entries.some((e) => e._resourceType === 'websocket')) {
+    warnings.push('This recording saw WebSocket traffic, but has no WebSocket replay data yet; sockets will reach the live server.');
+  }
   const maskCode = (pv: string) =>
     meta.maskRegions.length ? `, mask: [${meta.maskRegions.map((m) => `${pv}.locator(${quote(m)})`).join(', ')}]` : '';
   let shotCount = 0;
@@ -181,7 +224,8 @@ export function generateTest(bundle: Bundle, options: CodegenOptions): CodegenRe
   let firstNavigationDone = false;
   steps.forEach((s, i) => {
     const pv = pageVar(s.pageId);
-    const title = stepTitle(i, s, meta.startUrl);
+    const stepNote = notesByStep.get(s.id);
+    const title = stepNote?.title ?? stepTitle(i, s, meta.startUrl);
     const popupFor = opener.get(i);
     if (popupFor) out(`  const ${popupFor}Promise = context.waitForEvent('page');`);
     if (s.type === 'newPage') {
@@ -194,8 +238,12 @@ export function generateTest(bundle: Bundle, options: CodegenOptions): CodegenRe
     const root = frameRoot(s.framePath, pv);
     let loc = '';
     if (s.target) {
-      const picked = pickLocator(s.target, root);
-      loc = picked.code;
+      const picked = pickLocatorCandidates(s.target, root, 3);
+      const opts: string[] = [];
+      if (picked.codes.length > 1) opts.push(`labels: [${picked.codes.map(quote).join(', ')}]`);
+      if (picked.role) opts.push(`role: ${quote(picked.role)}`);
+      const optStr = opts.length ? `, { ${opts.join(', ')} }` : '';
+      loc = `(await cs.locate(${pv}, ${quote(s.id)}, [${picked.codes.join(', ')}]${optStr}))`;
       if (picked.warning) warnings.push(`Step ${i + 1}: ${picked.warning}`);
     }
     if (s.framePath?.length && s.framePath.some((f) => /stripe|paypal|braintree|adyen|checkout\.com|payment/i.test(f))) {
@@ -242,9 +290,14 @@ export function generateTest(bundle: Bundle, options: CodegenOptions): CodegenRe
         break;
       case 'drag': {
         if (!s.dropTarget) throw new Error(`Step ${i + 1} is a drag with no drop target`);
-        const dst = pickLocator(s.dropTarget, root);
+        const dst = pickLocatorCandidates(s.dropTarget, root, 3);
+        const dstOpts: string[] = [];
+        if (dst.codes.length > 1) dstOpts.push(`labels: [${dst.codes.map(quote).join(', ')}]`);
+        if (dst.role) dstOpts.push(`role: ${quote(dst.role)}`);
+        const dstOptStr = dstOpts.length ? `, { ${dstOpts.join(', ')} }` : '';
+        const dstCode = `(await cs.locate(${pv}, ${quote(`${s.id}-drop`)}, [${dst.codes.join(', ')}]${dstOptStr}))`;
         if (dst.warning) warnings.push(`Step ${i + 1}: ${dst.warning}`);
-        body.push(`await ${loc}.dragTo(${dst.code});`);
+        body.push(`await ${loc}.dragTo(${dstCode});`);
         break;
       }
       case 'upload': {
@@ -267,12 +320,38 @@ export function generateTest(bundle: Bundle, options: CodegenOptions): CodegenRe
     }
     out(`  await step(replay, ${quote(title)}, async () => {`);
     for (const b of body) out(`    ${b}`);
+    for (const chk of stepNote?.checks ?? []) {
+      if (chk.kind === 'textVisible') out(`    await expect(${pv}.getByText(${quote(chk.value)})).toBeVisible();`);
+      else if (chk.kind === 'urlMatches') out(`    await expect(${pv}).toHaveURL(new RegExp(${quote(chk.value)}));`);
+      else if (chk.kind === 'fieldValue') out(`    await expect(${pv}.locator(${quote(chk.selector)})).toHaveValue(${quote(chk.value)});`);
+      else if (chk.kind === 'count') out(`    await expect(${pv}.locator(${quote(chk.selector)})).toHaveCount(${chk.count});`);
+    }
     out(`  });`);
     if (s.checkpoint) screenshot(pv, i);
   });
   if (steps.length === 0) out(`  await page.goto(${quote(relativeUrl(meta.startUrl, meta.startUrl))});`);
   const last = steps[steps.length - 1];
   if ((options.finalScreenshot ?? true) && !isSetup && !last?.checkpoint) screenshot(pageVar(last && last.type !== 'newPage' ? last.pageId : last?.pageId ?? 'p1'), steps.length);
+  if (ev && (ev.consoleErrors.length || ev.failedRequests.length || ev.graphqlErrors.length)) {
+    out(`  await step(replay, 'Check bug does not reproduce', async () => {`);
+    for (const ce of ev.consoleErrors) {
+      out(`    expect(capturedErrors.filter((e) => !e.includes('chrome-extension://') && e.includes(${quote(ce.message.slice(0, 120))}))).toEqual([]);`);
+    }
+    for (const fr of ev.failedRequests) {
+      let pathPart = fr.url;
+      try {
+        pathPart = new URL(fr.url).pathname;
+      } catch {
+        // keep as is
+      }
+      out(`    expect(capturedFailedRequests.filter((r) => r.includes(${quote(pathPart)}))).toEqual([]);`);
+    }
+    for (const gq of ev.graphqlErrors) {
+      out(`    expect(capturedGraphqlErrors).toEqual([]);`);
+      void gq;
+    }
+    out(`  });`);
+  }
   if (isSetup) {
     out(`  await page.context().storageState({ path: ${quote(`.clickspec/auth/${name}.json`)} });`);
   }

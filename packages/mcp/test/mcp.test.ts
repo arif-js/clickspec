@@ -53,10 +53,26 @@ afterAll(async () => {
 });
 
 describe('MCP server', () => {
-  it('lists its five tools', async () => {
+  it('lists its v1 and v2 tools', async () => {
     const client = await connect(makeProject(app.url, []));
     const tools = await client.listTools();
-    expect(tools.tools.map((t) => t.name).sort()).toEqual(['explain_failure', 'generate_test', 'list_recordings', 'propose_baseline_update', 'run_tests']);
+    expect(tools.tools.map((t) => t.name).sort()).toEqual([
+      'act',
+      'add_check',
+      'annotate_recording',
+      'cancel_flow',
+      'explain_failure',
+      'finish_flow',
+      'generate_test',
+      'list_recordings',
+      'mark_secret',
+      'page_snapshot',
+      'propose_baseline_update',
+      'propose_heal',
+      'run_tests',
+      'start_flow',
+      'test_from_report'
+    ]);
     await client.close();
   });
 

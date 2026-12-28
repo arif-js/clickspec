@@ -2,8 +2,9 @@
 export const SUPPORT_FILE_NAME = 'clickspec.support.ts';
 
 export const SUPPORT_SOURCE = `// Written by clickspec. Safe to edit: generated tests only need the exports below.
-import { test, type BrowserContext, type Route } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { test, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 
 interface HarEntry {
   request: { method: string; url: string; postData?: { mimeType: string; text: string } };
@@ -200,4 +201,197 @@ export function secret(name: string): string {
   }
   return value;
 }
+
+export interface HealNote {
+  test: string;
+  step: string;
+  file: string;
+  line: number;
+  from: string;
+  to: string;
+  matched: number;
+  role?: string;
+  at: string;
+}
+
+export interface LocateOptions {
+  labels?: string[];
+  role?: string;
+  line?: number;
+}
+
+function healsFilePath(): string {
+  if (process.env.CLICKSPEC_HEALS_FILE) return process.env.CLICKSPEC_HEALS_FILE;
+  const out = process.env.CLICKSPEC_OUTPUT_DIR ?? path.join(process.cwd(), 'test-results', 'clickspec');
+  return path.join(out, 'heals.json');
+}
+
+function appendHeal(note: HealNote): void {
+  const file = healsFilePath();
+  mkdirSync(path.dirname(file), { recursive: true });
+  let list: HealNote[] = [];
+  if (existsSync(file)) {
+    try {
+      const parsed = JSON.parse(readFileSync(file, 'utf8'));
+      if (Array.isArray(parsed)) list = parsed as HealNote[];
+    } catch {
+      list = [];
+    }
+  }
+  list.push(note);
+  writeFileSync(file, JSON.stringify(list, null, 2) + '\\n');
+}
+
+async function elementRole(loc: Locator): Promise<string | undefined> {
+  try {
+    return await loc.evaluate((el) => {
+      const explicit = el.getAttribute('role');
+      if (explicit) return explicit.toLowerCase();
+      const tag = el.tagName.toLowerCase();
+      if (tag === 'button') return 'button';
+      if (tag === 'a' && el.hasAttribute('href')) return 'link';
+      if (tag === 'select') return 'combobox';
+      if (tag === 'textarea') return 'textbox';
+      if (tag === 'input') {
+        const t = (el.getAttribute('type') ?? 'text').toLowerCase();
+        if (t === 'checkbox') return 'checkbox';
+        if (t === 'radio') return 'radio';
+        if (t === 'button' || t === 'submit' || t === 'reset') return 'button';
+        return 'textbox';
+      }
+      return undefined;
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+/** Pick the primary locator, or safely heal to a unique visible fallback with the same ARIA role. */
+export async function locate(page: Page, stepId: string, candidates: Locator[], options: LocateOptions = {}): Promise<Locator> {
+  void page;
+  if (!candidates.length) throw new Error('Step ' + stepId + ' has no locator candidates.');
+  const labels = options.labels ?? candidates.map((_, i) => 'candidate[' + i + ']');
+  const primary = candidates[0]!;
+  const primaryCount = await primary.count();
+  if (primaryCount === 1) return primary;
+  if (primaryCount > 1) return primary;
+
+  const summary: string[] = [labels[0] + ': ' + primaryCount];
+  if (process.env.CLICKSPEC_NO_HEAL === '1') {
+    for (let i = 1; i < candidates.length; i++) {
+      summary.push((labels[i] ?? 'candidate[' + i + ']') + ': ' + (await candidates[i]!.count()));
+    }
+    throw new Error('Step ' + stepId + ' primary locator matched 0 elements and self-healing is disabled (CLICKSPEC_NO_HEAL=1). Candidates: ' + summary.join(', '));
+  }
+
+  const validMatches: { index: number; loc: Locator; label: string; count: number; role?: string }[] = [];
+  for (let i = 1; i < candidates.length; i++) {
+    const loc = candidates[i]!;
+    const label = labels[i] ?? 'candidate[' + i + ']';
+    const count = await loc.count();
+    summary.push(label + ': ' + count);
+    if (count !== 1) continue;
+    const visible = await loc.isVisible().catch(() => false);
+    if (!visible) continue;
+    const actualRole = await elementRole(loc);
+    if (options.role && actualRole && actualRole !== options.role.toLowerCase()) {
+      summary[summary.length - 1] = label + ': 1 (role mismatch: expected ' + options.role + ', got ' + actualRole + ')';
+      continue;
+    }
+    validMatches.push({ index: i, loc, label, count, ...(actualRole ? { role: actualRole } : {}) });
+  }
+
+  if (validMatches.length === 0) {
+    throw new Error('Step ' + stepId + ' could not find a unique element to heal. Candidates: ' + summary.join(', '));
+  }
+
+  // If multiple fallbacks match uniquely, confirm they point to the exact same DOM element.
+  const chosen = validMatches[0]!;
+  if (validMatches.length > 1) {
+    const chosenHandle = await chosen.loc.elementHandle();
+    for (let i = 1; i < validMatches.length; i++) {
+      const otherHandle = await validMatches[i]!.loc.elementHandle();
+      const same = chosenHandle && otherHandle ? await chosenHandle.evaluate((a, b) => a === b, otherHandle) : false;
+      await otherHandle?.dispose();
+      if (!same) {
+        await chosenHandle?.dispose();
+        throw new Error('Step ' + stepId + ' fallbacks matched different elements. Candidates: ' + summary.join(', '));
+      }
+    }
+    await chosenHandle?.dispose();
+  }
+
+  const info = test.info();
+  const note: HealNote = {
+    test: info.title,
+    step: stepId,
+    file: info.file,
+    line: options.line ?? 0,
+    from: labels[0] ?? 'candidate[0]',
+    to: chosen.label,
+    matched: chosen.count,
+    ...(options.role ? { role: options.role } : {}),
+    at: new Date().toISOString()
+  };
+  info.annotations.push({ type: 'clickspec-heal', description: JSON.stringify(note) });
+  appendHeal(note);
+  return chosen.loc;
+}
+
+export interface WebSocketMessage {
+  t: number;
+  direction: 'sent' | 'received';
+  data: string;
+  binary?: boolean;
+}
+
+export interface WebSocketRecording {
+  url: string;
+  messages: WebSocketMessage[];
+}
+
+/** Replay recorded WebSocket traffic locally without reaching a live server. */
+export async function replayWebSockets(page: Page, recordings: WebSocketRecording[]): Promise<void> {
+  const queues = new Map<string, WebSocketRecording[]>();
+  for (const r of recordings) {
+    const key = r.url;
+    const list = queues.get(key) ?? [];
+    list.push(r);
+    queues.set(key, list);
+  }
+  for (const [url, list] of queues) {
+    let connIdx = 0;
+    await page.routeWebSocket(url, (ws) => {
+      const rec = list[connIdx] ?? list[list.length - 1]!;
+      connIdx += 1;
+      let i = 0;
+      const flushReceived = () => {
+        while (i < rec.messages.length && rec.messages[i]!.direction === 'received') {
+          const msg = rec.messages[i]!;
+          i += 1;
+          ws.send(msg.binary ? Buffer.from(msg.data, 'base64') : msg.data);
+        }
+      };
+      flushReceived();
+      ws.onMessage((incoming) => {
+        const expected = rec.messages[i];
+        const actual = typeof incoming === 'string' ? incoming : incoming.toString('base64');
+        if (!expected || expected.direction !== 'sent' || expected.data !== actual) {
+          throw new Error(
+            'WebSocket message not in recording for ' +
+              url +
+              '. Expected: ' +
+              (expected ? expected.data : 'end of stream') +
+              ', received: ' +
+              actual
+          );
+        }
+        i += 1;
+        flushReceived();
+      });
+    });
+  }
+}
+
+export const cs = { locate, replayWebSockets };
 `;

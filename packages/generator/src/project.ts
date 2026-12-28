@@ -12,10 +12,29 @@ export interface ProjectSettings {
   baseURL?: string;
   webServer?: { command: string; url: string; reuseExistingServer?: boolean };
   ignoreFields?: string[];
+  browsers?: string[];
+  devices?: string[];
 }
+
+const BROWSER_DEVICE: Record<string, string> = {
+  chromium: 'Desktop Chrome',
+  firefox: 'Desktop Firefox',
+  webkit: 'Desktop Safari'
+};
 
 export function configSource(settings: ProjectSettings): string {
   const web = settings.webServer ? `\n  ...(process.env.CLICKSPEC_BASE_URL ? {} : { webServer: ${JSON.stringify(settings.webServer)} }),` : '';
+  const browsers = settings.browsers?.length ? settings.browsers : ['chromium'];
+  const projects: string[] = [`    { name: 'setup', testMatch: /.*\\.setup\\.ts/ }`];
+  for (const b of browsers) {
+    const key = b.toLowerCase();
+    const device = BROWSER_DEVICE[key] ?? 'Desktop Chrome';
+    projects.push(`    { name: ${JSON.stringify(key)}, use: { ...devices[${JSON.stringify(device)}] }, testIgnore: /.*\\.setup\\.ts/, dependencies: ['setup'] }`);
+  }
+  for (const d of settings.devices ?? []) {
+    const name = d.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    projects.push(`    { name: ${JSON.stringify(name)}, use: { ...devices[${JSON.stringify(d)}] }, testIgnore: /.*\\.setup\\.ts/, dependencies: ['setup'] }`);
+  }
   return `// Written by clickspec from clickspec.json. Change clickspec.json, then run clickspec generate again.
 import { defineConfig, devices } from '@playwright/test';
 import path from 'node:path';
@@ -33,8 +52,7 @@ export default defineConfig({
     trace: 'retain-on-failure'
   },
   projects: [
-    { name: 'setup', testMatch: /.*\\.setup\\.ts/ },
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /.*\\.setup\\.ts/, dependencies: ['setup'] }
+${projects.join(',\n')}
   ],${web}
 });
 `;

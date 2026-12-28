@@ -42,6 +42,7 @@ describe('shared capture bundles', () => {
     expect(b.har.log.entries).toHaveLength(1);
     const code = generateTest(b, { name: 'save fails' }).code;
     expect(code).toContain("secret('TEST_PASSWORD')");
-    expect(code).toContain("page.getByTestId('delete-1').click()");
+    expect(code).toContain("page.getByTestId('delete-1')");
+    expect(code).toContain('cs.locate(');
   });
 });
