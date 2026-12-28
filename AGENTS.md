@@ -8,7 +8,7 @@ This is the single source of agent instructions for every tool. `CLAUDE.md` and 
 
 ## 1. What this is
 
-clickspec records a flow in Chrome once and turns it into a real Playwright test that runs on every pull request, with network replay, frozen time and screenshot checks. It is for solo devs, small teams, QA testers and people using AI coding agents. Stage: version 1. Stack: TypeScript, pnpm workspaces, Chrome Manifest V3 extension (React and Vite for the popup with Raditail, esbuild for the scripts), Playwright, the shared capture core from reportthebug, fflate, zod, the official MCP TypeScript SDK, Vitest.
+clickspec records a flow in Chrome once and turns it into a real Playwright test that runs on every pull request, with self-healing locators, network and WebSocket replay, frozen time, screenshot checks, ReportTheBug report import, and agent-recorded flows over MCP. It is for solo devs, small teams, QA testers and people using AI coding agents. Stack: TypeScript, pnpm workspaces, Chrome Manifest V3 extension (React and Vite for the popup with Raditail, esbuild for the scripts), Playwright, the shared capture core from reportthebug, fflate, zod, the official MCP TypeScript SDK, Vitest.
 
 ## 2. Source of truth docs
 
@@ -45,14 +45,14 @@ CI (`.github/workflows/ci.yml`) runs the unit job, the browser job and the Actio
 ## 4. Architecture map
 
 - `packages/extension-recorder/`: Chrome extension that records a tab and exports a bundle
-- `packages/generator/`: turns a bundle into Playwright code, a HAR fixture and baselines
-- `packages/cli/`: `generate`, `run`, `update`, `doctor`
-- `packages/mcp/`: MCP server over stdio
+- `packages/generator/`: turns a bundle or ReportTheBug report into Playwright code, a HAR fixture, sidecar notes and baselines
+- `packages/cli/`: `generate`, `from-report`, `run`, `update`, `heal`, `review`, `doctor`, `list`
+- `packages/mcp/`: MCP server over stdio (recording list, generation, agent flow recording, annotations, report-to-test, test running, failure explanation, heal and baseline proposals)
 - `action/`: GitHub Action that runs the tests
 - `samples/`: the sample apps used by the browser tests (`todo-react`, `shop-next`, `forms`, and `action-demo` for the Action check)
-- `tests/integration/`: Playwright tests that record through the extension (test 9) and replay (tests 10 to 17)
+- `tests/integration/`: Playwright tests that record through the extension and replay flows and v2 features
 - `reportthebug-capture-core` and `reportthebug-bundle-schema` come from npm at an exact version, from the reportthebug repo; never copy their source here
-- The extension uses capture-core for network capture; the generator reads shared bundles (bug reports) through `packages/generator/src/shared.ts`
+- The extension uses capture-core for network capture; the generator reads shared bundles and HTML bug reports through `packages/generator/src/shared.ts` and `packages/generator/src/report.ts`
 
 ## 5. Non negotiable rules
 

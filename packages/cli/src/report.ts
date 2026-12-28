@@ -49,10 +49,28 @@ export async function fromReport(options: FromReportOptions): Promise<FromReport
   if (options.baseURL) settings.baseURL = options.baseURL;
   const outDir = path.relative(root, insideRoot(root, options.outDir ?? DEFAULT_TEST_DIR));
 
+  // Failed requests and GraphQL error endpoints must reach the live app server rather than replaying the recorded error from HAR.
+  const passthroughPaths = new Set<string>();
+  for (const fr of loaded.evidence.failedRequests) {
+    try {
+      passthroughPaths.add(new URL(fr.url).pathname);
+    } catch {
+      passthroughPaths.add(fr.url);
+    }
+  }
+  for (const gq of loaded.evidence.graphqlErrors) {
+    try {
+      passthroughPaths.add(new URL(gq.url).pathname);
+    } catch {
+      passthroughPaths.add(gq.url);
+    }
+  }
+
   const written = writeProject(loaded.bundle, {
     root,
     outDir,
     ...(options.name ? { name: options.name } : {}),
+    ...(passthroughPaths.size ? { passthrough: [...passthroughPaths] } : {}),
     bugEvidence: loaded.evidence,
     ...(fixmeReason ? { fixmeReason } : {}),
     finalScreenshot: false,

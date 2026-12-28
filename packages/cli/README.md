@@ -58,9 +58,12 @@ npx clickspec run
 | Command | What it does |
 | --- | --- |
 | `clickspec generate <recording.zip>` | Makes a test from a recording and runs it 10 times |
+| `clickspec from-report <report.html>` | Turns a ReportTheBug report into a regression test (`--fix-check` verifies it fails before the fix) |
 | `clickspec run` | Runs the tests |
+| `clickspec heal` | Reviews and applies self-healed locator updates after approval |
+| `clickspec review` | Opens a local token-protected page to compare and accept changed screenshots one by one |
 | `clickspec update` | Accepts new screenshots, only for tests whose screen changed |
-| `clickspec doctor` | Checks Node, Playwright, the browser and the secret environment variables your tests need |
+| `clickspec doctor` | Checks Node, Playwright, configured browsers and the secret environment variables your tests need |
 | `clickspec list` | Lists your recordings |
 
 Run `npx clickspec --help` for every option. The [full guide](https://github.com/arif-js/clickspec#readme) also covers sign in flows and the GitHub Action.

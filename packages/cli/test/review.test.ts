@@ -107,4 +107,69 @@ describe('v2 phase 5: screenshot review server', () => {
       await handle.close();
     }
   });
+
+  it('escapes HTML in titles and refuses baseline writes outside the project folder', async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'clickspec-review-sec-'));
+    const outsideDir = mkdtempSync(path.join(os.tmpdir(), 'clickspec-outside-'));
+    const outsideTarget = path.join(outsideDir, 'outside.png');
+    writeFileSync(outsideTarget, 'UNTOUCHED');
+    const act = path.join(root, 'actual.png');
+    writeFileSync(act, 'ATTACK');
+
+    const jsonFile = path.join(root, 'last-run.json');
+    writeFileSync(
+      jsonFile,
+      JSON.stringify({
+        config: { rootDir: root },
+        suites: [
+          {
+            title: 's',
+            specs: [
+              {
+                title: '</script><img src=x onerror=alert(1)>',
+                file: 'xss.spec.ts',
+                tests: [
+                  {
+                    projectName: 'chromium',
+                    results: [
+                      {
+                        status: 'failed',
+                        error: { message: 'toHaveScreenshot failed' },
+                        attachments: [
+                          { name: 'x-expected.png', contentType: 'image/png', path: outsideTarget },
+                          { name: 'x-actual.png', contentType: 'image/png', path: act }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      })
+    );
+
+    const handle = await startReviewServer({ root, jsonFile });
+    expect(handle.started).toBe(true);
+    if (!handle.started) return;
+
+    try {
+      const baseUrl = handle.url.split('/?')[0]!;
+      const htmlRes = await fetch(handle.url);
+      const html = await htmlRes.text();
+      expect(html).not.toContain('</script><img');
+      expect(html).toContain('\\u003c/script>');
+
+      const accept = await fetch(`${baseUrl}/api/accept?token=${handle.token}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-clickspec-token': handle.token },
+        body: JSON.stringify({ id: 'shot-1' })
+      });
+      expect(accept.status).toBe(500);
+      expect(readFileSync(outsideTarget, 'utf8')).toBe('UNTOUCHED');
+    } finally {
+      await handle.close();
+    }
+  });
 });

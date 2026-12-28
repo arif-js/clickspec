@@ -248,10 +248,22 @@ async function elementRole(loc: Locator): Promise<string | undefined> {
       const explicit = el.getAttribute('role');
       if (explicit) return explicit.toLowerCase();
       const tag = el.tagName.toLowerCase();
-      if (tag === 'button') return 'button';
+      if (tag === 'button' || tag === 'summary') return 'button';
       if (tag === 'a' && el.hasAttribute('href')) return 'link';
       if (tag === 'select') return 'combobox';
       if (tag === 'textarea') return 'textbox';
+      if (/^h[1-6]$/.test(tag)) return 'heading';
+      if (tag === 'img') return 'img';
+      if (tag === 'ul' || tag === 'ol') return 'list';
+      if (tag === 'li') return 'listitem';
+      if (tag === 'nav') return 'navigation';
+      if (tag === 'main') return 'main';
+      if (tag === 'form') return 'form';
+      if (tag === 'dialog') return 'dialog';
+      if (tag === 'table') return 'table';
+      if (tag === 'tr') return 'row';
+      if (tag === 'td') return 'cell';
+      if (tag === 'th') return 'columnheader';
       if (tag === 'input') {
         const t = (el.getAttribute('type') ?? 'text').toLowerCase();
         if (t === 'checkbox') return 'checkbox';
@@ -268,16 +280,40 @@ async function elementRole(loc: Locator): Promise<string | undefined> {
 
 /** Pick the primary locator, or safely heal to a unique visible fallback with the same ARIA role. */
 export async function locate(page: Page, stepId: string, candidates: Locator[], options: LocateOptions = {}): Promise<Locator> {
-  void page;
   if (!candidates.length) throw new Error('Step ' + stepId + ' has no locator candidates.');
   const labels = options.labels ?? candidates.map((_, i) => 'candidate[' + i + ']');
   const primary = candidates[0]!;
+  const noHeal = process.env.CLICKSPEC_NO_HEAL === '1';
+
+  // Single candidate with healing allowed: return primary directly so Playwright's built-in auto-wait runs natively.
+  if (candidates.length === 1 && !noHeal) return primary;
+
+  if ((await primary.count()) >= 1) return primary;
+
+  // Wait briefly for async SPA renders before concluding the primary locator is missing.
+  const deadline = Date.now() + 2500;
+  while (Date.now() < deadline) {
+    if ((await primary.count()) >= 1) return primary;
+    let fallbackPresent = false;
+    for (let i = 1; i < candidates.length; i++) {
+      if ((await candidates[i]!.count()) >= 1) {
+        fallbackPresent = true;
+        break;
+      }
+    }
+    if (fallbackPresent) {
+      await page.waitForTimeout(50);
+      if ((await primary.count()) >= 1) return primary;
+      break;
+    }
+    await page.waitForTimeout(80);
+  }
+
   const primaryCount = await primary.count();
-  if (primaryCount === 1) return primary;
-  if (primaryCount > 1) return primary;
+  if (primaryCount >= 1) return primary;
 
   const summary: string[] = [labels[0] + ': ' + primaryCount];
-  if (process.env.CLICKSPEC_NO_HEAL === '1') {
+  if (noHeal) {
     for (let i = 1; i < candidates.length; i++) {
       summary.push((labels[i] ?? 'candidate[' + i + ']') + ': ' + (await candidates[i]!.count()));
     }
@@ -294,8 +330,8 @@ export async function locate(page: Page, stepId: string, candidates: Locator[], 
     const visible = await loc.isVisible().catch(() => false);
     if (!visible) continue;
     const actualRole = await elementRole(loc);
-    if (options.role && actualRole && actualRole !== options.role.toLowerCase()) {
-      summary[summary.length - 1] = label + ': 1 (role mismatch: expected ' + options.role + ', got ' + actualRole + ')';
+    if (options.role && actualRole !== options.role.toLowerCase()) {
+      summary[summary.length - 1] = label + ': 1 (role mismatch: expected ' + options.role + ', got ' + (actualRole ?? 'none') + ')';
       continue;
     }
     validMatches.push({ index: i, loc, label, count, ...(actualRole ? { role: actualRole } : {}) });

@@ -61,9 +61,13 @@ Recordings come from the [ClickSpec Recorder Chrome extension](https://chromeweb
 | --- | --- |
 | `list_recordings` | Recordings in the project with flow names, dates and step counts |
 | `generate_test` | A new test, its saved network calls and first screenshots from a recording |
+| `annotate_recording` | Writes a validated `.notes.json` sidecar with step titles and extra checks |
+| `test_from_report` | Turns a ReportTheBug report into a regression test and runs an optional before-fix check |
 | `run_tests` | Pass or fail per test, the failing step, unmatched requests and diff image paths |
 | `explain_failure` | The failing step, expected versus actual, the screenshot diff as an image, and requests not in the recording |
+| `propose_heal` | Reviewable self-healed locator diffs without writing anything |
 | `propose_baseline_update` | The screenshots that would change, as images, without writing anything |
+| `start_flow`, `page_snapshot`, `act`, `add_check`, `mark_secret`, `finish_flow`, `cancel_flow` | Drive a local Chromium session to record a new flow bundle safely over MCP |
 
 A bug report from [reportthebug](https://github.com/arif-js/reportthebug) works as a recording too, so an agent can turn a bug into a regression test.
 

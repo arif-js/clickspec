@@ -334,6 +334,7 @@ export function generateTest(bundle: Bundle, options: CodegenOptions): CodegenRe
   if ((options.finalScreenshot ?? true) && !isSetup && !last?.checkpoint) screenshot(pageVar(last && last.type !== 'newPage' ? last.pageId : last?.pageId ?? 'p1'), steps.length);
   if (ev && (ev.consoleErrors.length || ev.failedRequests.length || ev.graphqlErrors.length)) {
     out(`  await step(replay, 'Check bug does not reproduce', async () => {`);
+    out(`    await page.waitForLoadState('networkidle');`);
     for (const ce of ev.consoleErrors) {
       out(`    expect(capturedErrors.filter((e) => !e.includes('chrome-extension://') && e.includes(${quote(ce.message.slice(0, 120))}))).toEqual([]);`);
     }

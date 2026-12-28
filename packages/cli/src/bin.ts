@@ -80,6 +80,7 @@ async function main(): Promise<number> {
         ...(values.devices ? { devices: values.devices.split(',').map((s) => s.trim()).filter(Boolean) } : {}),
         redact: values.redact ?? false,
         setup: values.setup ?? false,
+        ...(values.upgrade ? { upgrade: true } : {}),
         flakeRuns: values['flake-runs'] !== undefined ? Number(values['flake-runs']) : 10,
         keepFlaky: values['keep-flaky'] ?? false
       });

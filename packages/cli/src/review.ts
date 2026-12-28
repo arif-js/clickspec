@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { insideRoot, projectRoot } from './commands.js';
 import { readReport } from './playwright.js';
 
 export interface ReviewItem {
@@ -67,7 +68,7 @@ function renderHtml(token: string, items: ReviewItem[]): string {
       hasDiff: !!i.diffPath,
       status: i.status
     }))
-  );
+  ).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -105,6 +106,7 @@ function renderHtml(token: string, items: ReviewItem[]): string {
 <script>
   const TOKEN = ${JSON.stringify(token)};
   const ITEMS = ${data};
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const imgUrl = (id, kind) => '/api/image?token=' + encodeURIComponent(TOKEN) + '&id=' + encodeURIComponent(id) + '&kind=' + encodeURIComponent(kind);
   async function act(id, action) {
     const res = await fetch('/api/' + action + '?token=' + encodeURIComponent(TOKEN), {
@@ -129,13 +131,16 @@ function renderHtml(token: string, items: ReviewItem[]): string {
       if (i.hasActual) figs.push('<figure><figcaption>New (actual)</figcaption><img src="' + imgUrl(i.id, 'actual') + '"></figure>');
       if (i.hasDiff) figs.push('<figure><figcaption>Difference (diff)</figcaption><img src="' + imgUrl(i.id, 'diff') + '"></figure>');
       return '<div class="card">' +
-        '<div class="head"><div><strong>' + i.title + '</strong> <span class="badge">' + i.project + '</span> <span class="badge ' + i.status + '">' + i.status + '</span>' +
-        (i.error ? '<div style="color:#fbbf24;font-size:12px;margin-top:4px">' + i.error + '</div>' : '') +
+        '<div class="head"><div><strong>' + esc(i.title) + '</strong> <span class="badge">' + esc(i.project) + '</span> <span class="badge ' + esc(i.status) + '">' + esc(i.status) + '</span>' +
+        (i.error ? '<div style="color:#fbbf24;font-size:12px;margin-top:4px">' + esc(i.error) + '</div>' : '') +
         '</div><div style="display:flex;gap:8px">' +
-        '<button class="accept" onclick="act(\\'' + i.id + '\\', \\'accept\\')">Accept</button>' +
-        '<button class="reject" onclick="act(\\'' + i.id + '\\', \\'reject\\')">Reject</button>' +
+        '<button class="accept" data-id="' + esc(i.id) + '" data-action="accept">Accept</button>' +
+        '<button class="reject" data-id="' + esc(i.id) + '" data-action="reject">Reject</button>' +
         '</div></div><div class="grid">' + figs.join('') + '</div></div>';
     }).join('');
+    el.querySelectorAll('button[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => act(btn.getAttribute('data-id'), btn.getAttribute('data-action')));
+    });
   }
   render();
 </script>
@@ -160,7 +165,8 @@ function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown
 }
 
 export async function startReviewServer(options: { root: string; jsonFile?: string; timeoutMs?: number }): Promise<ReviewServerHandle | NoReviewHandle> {
-  const items = collectScreenshotFailures(options.root, options.jsonFile);
+  const root = projectRoot(options.root);
+  const items = collectScreenshotFailures(root, options.jsonFile);
   if (!items.length) {
     return { started: false, count: 0, message: 'No failed screenshots to review.' };
   }
@@ -226,10 +232,12 @@ export async function startReviewServer(options: { root: string; jsonFile?: stri
         return;
       }
       try {
-        copyFileSync(item.actualPath, item.expectedPath);
+        const safeExpected = insideRoot(root, item.expectedPath);
+        const safeActual = insideRoot(root, item.actualPath);
+        copyFileSync(safeActual, safeExpected);
         item.status = 'accepted';
         res.writeHead(200, { 'content-type': 'application/json' });
-        res.end(JSON.stringify({ id: item.id, status: item.status, updated: item.expectedPath }));
+        res.end(JSON.stringify({ id: item.id, status: item.status, updated: safeExpected }));
       } catch (e) {
         item.status = 'error';
         item.error = `Could not update baseline: ${(e as Error).message}`;

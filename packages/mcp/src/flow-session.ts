@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { insideRoot, projectRoot, resolveFromRoot } from 'clickspec';
-import { harSchema, slug, writeBundle, type Bundle, type Candidate, type HarEntry, type Screenshot, type Step, type Target } from 'clickspec-generator';
+import { harSchema, hashZip, notesPathFor, slug, writeBundle, type Bundle, type Candidate, type HarEntry, type NoteCheck, type RecordingNotes, type Screenshot, type Step, type Target } from 'clickspec-generator';
 
 const DEFAULT_IDLE_TIMEOUT_MS = 10 * 60 * 1000;
 
@@ -84,14 +84,24 @@ interface PwPage {
   goto(url: string): Promise<unknown>;
   keyboard: { press(key: string): Promise<void> };
   getByRole(role: string, opts?: { name?: string; exact?: boolean }): PwLocator;
+  getByText(text: string): PwLocator;
+  mainFrame(): unknown;
   screenshot(opts?: { type?: 'png' }): Promise<Uint8Array>;
   evaluate<R, A = unknown>(fn: (arg: A) => R, arg?: A): Promise<R>;
   on(event: string, listener: (...args: unknown[]) => void): void;
   title(): Promise<string>;
 }
 
+interface PwRoute {
+  request(): { url(): string; isNavigationRequest(): boolean; frame(): unknown };
+  abort(errorCode?: string): Promise<void>;
+  continue(): Promise<void>;
+}
+
 interface PwContext {
   newPage(): Promise<PwPage>;
+  on(event: string, listener: (...args: unknown[]) => void): void;
+  route(url: string, handler: (route: PwRoute) => Promise<void> | void): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -130,14 +140,18 @@ interface ActiveSession {
   browser: PwBrowser;
   context: PwContext;
   page: PwPage;
+  pageId: string;
+  pageCount: number;
   steps: Step[];
   harEntries: HarEntry[];
   screenshots: Screenshot[];
+  stepChecks: Map<string, NoteCheck[]>;
   refs: Map<string, SnapshotRef>;
   markedSecrets: Set<string>;
   idleTimer?: NodeJS.Timeout;
   idleTimeoutMs: number;
   errors: string[];
+  blockedNavigations: string[];
   lastDialog?: { type: string; message: string };
 }
 
@@ -168,46 +182,7 @@ export class FlowSessionManager {
     return this.active;
   }
 
-  async startFlow(options: StartFlowOptions): Promise<{ sessionId: string; url: string; allowOrigins: string[]; pageContent: string; dataNote: string }> {
-    if (this.active) {
-      throw new Error(`A flow session is already running (${this.active.id}). Call finish_flow or cancel_flow first.`);
-    }
-    const startOrigin = new URL(options.url).origin;
-    const allowOrigins = new Set([startOrigin, ...(options.allowOrigins ?? []).map((u) => new URL(u).origin)]);
-    checkAllowedOrigin(options.url, allowOrigins);
-
-    const core = loadPlaywright(this.root);
-    const browser = await core.chromium.launch({ headless: options.headless ?? true });
-    const ctxOpts: { storageState?: string; viewport?: { width: number; height: number } } = {
-      viewport: { width: 1280, height: 720 }
-    };
-    if (options.storageState) {
-      ctxOpts.storageState = insideRoot(this.root, options.storageState);
-    }
-    const context = await browser.newContext(ctxOpts);
-    const page = await context.newPage();
-
-    this.counter += 1;
-    const id = `flow-${this.counter}-${Date.now()}`;
-    const startedAt = Date.now();
-    const session: ActiveSession = {
-      id,
-      name: options.name ?? 'agent-flow',
-      startUrl: options.url,
-      startedAt,
-      allowOrigins,
-      browser,
-      context,
-      page,
-      steps: [{ id: 's1', t: 0, type: 'navigate', pageId: 'p1', url: options.url }],
-      harEntries: [],
-      screenshots: [],
-      refs: new Map(),
-      markedSecrets: new Set(),
-      idleTimeoutMs: options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS,
-      errors: []
-    };
-
+  private attachPageListeners(session: ActiveSession, page: PwPage): void {
     page.on('pageerror', (err) => {
       session.errors.push(String(err));
     });
@@ -270,18 +245,98 @@ export class FlowSessionManager {
         // Ignore response read failures from aborted requests.
       }
     });
+  }
 
-    await page.goto(options.url);
-    this.active = session;
-    this.resetIdleTimer(session);
-    const snap = await this.pageSnapshot();
-    return {
-      sessionId: id,
-      url: snap.url,
-      allowOrigins: [...allowOrigins],
-      pageContent: snap.pageContent,
-      dataNote: snap.dataNote
-    };
+  async startFlow(options: StartFlowOptions): Promise<{ sessionId: string; url: string; allowOrigins: string[]; pageContent: string; dataNote: string }> {
+    if (this.active) {
+      throw new Error(`A flow session is already running (${this.active.id}). Call finish_flow or cancel_flow first.`);
+    }
+    const startOrigin = new URL(options.url).origin;
+    const allowOrigins = new Set([startOrigin, ...(options.allowOrigins ?? []).map((u) => new URL(u).origin)]);
+    checkAllowedOrigin(options.url, allowOrigins);
+
+    const core = loadPlaywright(this.root);
+    const browser = await core.chromium.launch({ headless: options.headless ?? true });
+    try {
+      const ctxOpts: { storageState?: string; viewport?: { width: number; height: number } } = {
+        viewport: { width: 1280, height: 720 }
+      };
+      if (options.storageState) {
+        ctxOpts.storageState = insideRoot(this.root, options.storageState);
+      }
+      const context = await browser.newContext(ctxOpts);
+      const page = await context.newPage();
+
+      this.counter += 1;
+      const id = `flow-${this.counter}-${Date.now()}`;
+      const startedAt = Date.now();
+      const session: ActiveSession = {
+        id,
+        name: options.name ?? 'agent-flow',
+        startUrl: options.url,
+        startedAt,
+        allowOrigins,
+        browser,
+        context,
+        page,
+        pageId: 'p1',
+        pageCount: 1,
+        steps: [{ id: 's1', t: 0, type: 'navigate', pageId: 'p1', url: options.url }],
+        harEntries: [],
+        screenshots: [],
+        stepChecks: new Map(),
+        refs: new Map(),
+        markedSecrets: new Set(),
+        idleTimeoutMs: options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS,
+        errors: [],
+        blockedNavigations: []
+      };
+
+      // Enforce allowOrigins on every main-frame browser navigation (links, redirects, meta-refresh).
+      await context.route('**/*', async (route) => {
+        const req = route.request();
+        if (req.isNavigationRequest() && req.frame() === session.page.mainFrame()) {
+          const url = req.url();
+          if (/^https?:/.test(url)) {
+            const origin = new URL(url).origin;
+            if (!session.allowOrigins.has(origin)) {
+              session.blockedNavigations.push(url);
+              await route.abort('blockedbyclient');
+              return;
+            }
+          }
+        }
+        await route.continue();
+      });
+
+      // Track newly opened tabs/popups as the active page.
+      context.on('page', (next) => {
+        const newPage = next as PwPage;
+        session.pageCount += 1;
+        const nextPageId = `p${session.pageCount}`;
+        session.page = newPage;
+        session.pageId = nextPageId;
+        this.attachPageListeners(session, newPage);
+        const t = Math.max(0, Date.now() - session.startedAt);
+        session.steps.push({ id: `s${session.steps.length + 1}`, t, type: 'newPage', pageId: nextPageId, url: newPage.url() });
+      });
+
+      this.attachPageListeners(session, page);
+      await page.goto(options.url);
+      this.active = session;
+      this.resetIdleTimer(session);
+      const snap = await this.pageSnapshot();
+      return {
+        sessionId: id,
+        url: snap.url,
+        allowOrigins: [...allowOrigins],
+        pageContent: snap.pageContent,
+        dataNote: snap.dataNote
+      };
+    } catch (err) {
+      await browser.close().catch(() => undefined);
+      throw err;
+    }
   }
 
   async pageSnapshot(): Promise<{ url: string; title: string; refs: SnapshotRef[]; errors: string[]; dialog?: { type: string; message: string }; pageContent: string; dataNote: string }> {
@@ -362,17 +417,18 @@ export class FlowSessionManager {
     const t = Math.max(0, Date.now() - s.startedAt);
     const stepId = `s${s.steps.length + 1}`;
 
+    const pageId = s.pageId;
     if (options.action === 'goto') {
       if (!options.url) throw new Error('act(goto) requires url.');
       checkAllowedOrigin(options.url, s.allowOrigins);
       await s.page.goto(options.url);
-      s.steps.push({ id: stepId, t, type: 'navigate', pageId: 'p1', url: options.url });
+      s.steps.push({ id: stepId, t, type: 'navigate', pageId, url: options.url });
       return { ok: true, stepId, url: s.page.url() };
     }
 
     if (options.action === 'press' && !options.ref && !options.role) {
       await s.page.keyboard.press(options.key ?? 'Enter');
-      s.steps.push({ id: stepId, t, type: 'press', pageId: 'p1', key: options.key ?? 'Enter' });
+      s.steps.push({ id: stepId, t, type: 'press', pageId, key: options.key ?? 'Enter' });
       return { ok: true, stepId, url: s.page.url() };
     }
 
@@ -410,15 +466,31 @@ export class FlowSessionManager {
       ...(secretField ? { masked: true } : {})
     };
 
+    const blockedBefore = s.blockedNavigations.length;
+    const prevUrl = s.page.url();
     const el = loc.first();
+    const restoreIfBlocked = async () => {
+      if (s.blockedNavigations.length > blockedBefore) {
+        const blockedUrl = s.blockedNavigations[s.blockedNavigations.length - 1];
+        if (s.page.url().startsWith('chrome-error:') || s.page.url() === 'about:blank') {
+          await s.page.goto(prevUrl).catch(() => undefined);
+          await this.pageSnapshot().catch(() => undefined);
+        }
+        throw new Error(`Navigation refused: "${blockedUrl}" is not in allowOrigins.`);
+      }
+    };
     switch (options.action) {
       case 'click':
-        await el.click();
-        s.steps.push({ id: stepId, t, type: 'click', pageId: 'p1', target });
+        await el.click().catch(async (err) => {
+          await restoreIfBlocked();
+          throw err;
+        });
+        await restoreIfBlocked();
+        s.steps.push({ id: stepId, t, type: 'click', pageId, target });
         break;
       case 'dblclick':
         await el.dblclick();
-        s.steps.push({ id: stepId, t, type: 'dblclick', pageId: 'p1', target });
+        s.steps.push({ id: stepId, t, type: 'dblclick', pageId, target });
         break;
       case 'fill': {
         if (secretField) {
@@ -431,14 +503,14 @@ export class FlowSessionManager {
             throw new Error(`Environment variable "${options.valueFromEnv}" is not set.`);
           }
           await el.fill(secretVal);
-          s.steps.push({ id: stepId, t, type: 'fill', pageId: 'p1', target, secretEnv: options.valueFromEnv });
+          s.steps.push({ id: stepId, t, type: 'fill', pageId, target, secretEnv: options.valueFromEnv });
         } else {
           const val = options.valueFromEnv ? (process.env[options.valueFromEnv] ?? '') : (options.value ?? '');
           await el.fill(val);
           s.steps.push(
             options.valueFromEnv
-              ? { id: stepId, t, type: 'fill', pageId: 'p1', target, secretEnv: options.valueFromEnv }
-              : { id: stepId, t, type: 'fill', pageId: 'p1', target, value: val }
+              ? { id: stepId, t, type: 'fill', pageId, target, secretEnv: options.valueFromEnv }
+              : { id: stepId, t, type: 'fill', pageId, target, value: val }
           );
         }
         break;
@@ -446,24 +518,24 @@ export class FlowSessionManager {
       case 'select': {
         const vals = options.values ?? (options.value !== undefined ? [options.value] : []);
         await el.selectOption(vals);
-        s.steps.push({ id: stepId, t, type: 'select', pageId: 'p1', target, values: vals });
+        s.steps.push({ id: stepId, t, type: 'select', pageId, target, values: vals });
         break;
       }
       case 'check':
         await el.check();
-        s.steps.push({ id: stepId, t, type: 'check', pageId: 'p1', target });
+        s.steps.push({ id: stepId, t, type: 'check', pageId, target });
         break;
       case 'uncheck':
         await el.uncheck();
-        s.steps.push({ id: stepId, t, type: 'uncheck', pageId: 'p1', target });
+        s.steps.push({ id: stepId, t, type: 'uncheck', pageId, target });
         break;
       case 'press':
         await el.press(options.key ?? 'Enter');
-        s.steps.push({ id: stepId, t, type: 'press', pageId: 'p1', target, key: options.key ?? 'Enter' });
+        s.steps.push({ id: stepId, t, type: 'press', pageId, target, key: options.key ?? 'Enter' });
         break;
       case 'hover':
         await el.hover();
-        s.steps.push({ id: stepId, t, type: 'hover', pageId: 'p1', target });
+        s.steps.push({ id: stepId, t, type: 'hover', pageId, target });
         break;
     }
 
@@ -484,17 +556,31 @@ export class FlowSessionManager {
     if (options.kind === 'urlMatches') {
       const url = options.value ?? s.page.url();
       const stepId = `s${s.steps.length + 1}`;
-      s.steps.push({ id: stepId, t, type: 'assertUrl', pageId: 'p1', url });
+      s.steps.push({ id: stepId, t, type: 'assertUrl', pageId: s.pageId, url });
       return { ok: true, stepId };
     }
     const stepId = last?.id ?? 's1';
-    if (last && options.value) {
-      last.note = `${options.kind}:${options.value}`;
+    if (options.kind === 'textVisible') {
+      if (!options.value) throw new Error('add_check(textVisible) requires value.');
+      const count = await s.page.getByText(options.value).count();
+      if (count === 0) throw new Error(`Text "${options.value}" is not on the page at step ${stepId}.`);
+      const list = s.stepChecks.get(stepId) ?? [];
+      list.push({ kind: 'textVisible', value: options.value });
+      s.stepChecks.set(stepId, list);
+      if (last) last.note = `${last.note ? `${last.note} ` : ''}${options.value}`;
+    } else if (options.kind === 'fieldValue') {
+      if (options.value === undefined) throw new Error('add_check(fieldValue) requires value.');
+      const fromRef = options.ref ? s.refs.get(options.ref) : undefined;
+      const label = fromRef?.name ?? options.name;
+      const selector = label ? `[aria-label="${label}"], [placeholder="${label}"], [name="${label}"]` : 'input';
+      const list = s.stepChecks.get(stepId) ?? [];
+      list.push({ kind: 'fieldValue', selector, value: options.value });
+      s.stepChecks.set(stepId, list);
     }
     return { ok: true, stepId };
   }
 
-  async finishFlow(nameOverride?: string): Promise<{ recording: string; steps: number; requests: number; screenshots: number }> {
+  async finishFlow(nameOverride?: string): Promise<{ recording: string; notesFile?: string; steps: number; requests: number; screenshots: number }> {
     const s = this.requireActive();
     if (s.idleTimer) clearTimeout(s.idleTimer);
     this.active = undefined;
@@ -518,11 +604,24 @@ export class FlowSessionManager {
     };
     const outPath = insideRoot(this.root, path.join('clickspec', 'recordings', `${finalName}.zip`));
     mkdirSync(path.dirname(outPath), { recursive: true });
-    writeFileSync(outPath, writeBundle(bundle));
+    const zipBytes = writeBundle(bundle);
+    writeFileSync(outPath, zipBytes);
+    let notesRel: string | undefined;
+    if (s.stepChecks.size > 0) {
+      const notes: RecordingNotes = {
+        version: 1,
+        zipHash: hashZip(zipBytes),
+        steps: [...s.stepChecks.entries()].map(([step, checks]) => ({ step, checks }))
+      };
+      const nPath = insideRoot(this.root, notesPathFor(outPath));
+      writeFileSync(nPath, `${JSON.stringify(notes, null, 2)}\n`);
+      notesRel = path.relative(this.root, nPath).split(path.sep).join('/');
+    }
     await s.context.close().catch(() => undefined);
     await s.browser.close().catch(() => undefined);
     return {
       recording: path.relative(this.root, outPath).split(path.sep).join('/'),
+      ...(notesRel ? { notesFile: notesRel } : {}),
       steps: bundle.steps.length,
       requests: bundle.har.log.entries.length,
       screenshots: bundle.screenshots.length

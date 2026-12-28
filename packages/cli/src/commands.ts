@@ -37,6 +37,7 @@ export interface GenerateOptions {
   auth?: string;
   redact?: boolean;
   setup?: boolean;
+  upgrade?: boolean;
   baseURL?: string;
   webServer?: string;
   browsers?: string[];
@@ -107,6 +108,7 @@ export async function generate(options: GenerateOptions): Promise<GenerateResult
     ...(options.auth ? { auth: options.auth } : {}),
     ...(notes ? { notes } : {}),
     redact: options.redact ?? false,
+    ...(options.upgrade ? { upgrade: true } : {}),
     settings
   });
   const result: GenerateResult = {

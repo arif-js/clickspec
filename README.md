@@ -30,9 +30,12 @@ Status: version 1 works end to end (recorder extension, generator, CLI, GitHub A
 ## What you get
 
 - A plain `.spec.ts` Playwright file in your repo. If you stop using clickspec, the test keeps working.
-- Network replay: the test answers your app's fetch and XHR calls from the saved recording, so it does not break when backend data changes.
+- Self-healing locators: each step keeps ranked fallback locators and heals small markup changes when a unique visible element with the same ARIA role matches. Nothing rewrites your spec until you approve with `npx clickspec heal`.
+- Network and WebSocket replay: the test answers your app's fetch, XHR and recorded WebSocket calls locally, so it does not break when backend data changes.
 - Frozen time and seeded `Math.random`, so dates and random ids match the recording.
-- Screenshot checks at key steps, with animations off and the regions you marked masked.
+- Screenshot checks at key steps, with animations off, masked regions, and a local `npx clickspec review` page to accept or reject changes.
+- Bug report to regression test: `npx clickspec from-report <report.html> --fix-check` turns a ReportTheBug report into a Playwright test and checks that it fails before your fix.
+- Agent-recorded flows over MCP: an AI agent can drive a local Chromium session (`start_flow`, `page_snapshot`, `act`, `add_check`, `finish_flow`) and generate a 10-run verified test without human clicking.
 - Secrets never saved: password, card and marked fields become environment variables such as `TEST_PASSWORD`. Authorization and Cookie headers are always stripped.
 - A check before a test is saved: it must pass 10 runs in a row.
 
@@ -85,22 +88,28 @@ This writes `tests/clickspec/checkout.spec.ts`, the network fixture, a small hel
 
 ```
 npx clickspec run
+npx clickspec heal
+npx clickspec review
 npx clickspec update
+npx clickspec from-report bug-report.html --fix-check
 npx clickspec doctor
 ```
 
-`run` runs the tests. `update` accepts new screenshots, only for tests whose screen changed. `doctor` checks Node, Playwright, the browser and any secret environment variables the tests need.
+`run` runs the tests. `heal` reviews and applies self-healed locator updates after you approve. `review` opens a local page to compare and accept changed screenshots one by one. `update` accepts all changed screenshots. `from-report` turns a ReportTheBug HTML or JSON report into a regression test. `doctor` checks Node, Playwright, the configured browsers and any secret environment variables the tests need.
 
 Useful options for `generate`:
 
 | Option | What it does |
 | --- | --- |
 | `--ignore-field requestId` | Match requests even when this body or query field changes every time |
+| `--browsers chromium,firefox,webkit` | Add Playwright browser projects |
+| `--devices "Pixel 7,iPhone 15"` | Add Playwright mobile device projects |
 | `--setup` | Make a sign in recording into a setup test that saves the browser state, reading `TEST_USERNAME` and `TEST_PASSWORD` |
 | `--auth login` | Reuse the state saved by the `login` setup test |
 | `--redact` | Replace emails and tokens found in the network fixture |
 | `--web-server "npm start"` | Let Playwright start your app |
 | `--flake-runs 10` | How many runs in a row must pass before the test is kept |
+| `--upgrade` | Refresh `clickspec.support.ts` to the latest helper template |
 
 A request that is not in the recording fails the test with a message naming it. Set `CLICKSPEC_LIVE=1` to let such requests reach the live server, and `CLICKSPEC_BASE_URL` to point the tests at another address.
 
@@ -136,9 +145,13 @@ Add it to Claude Code, Claude Desktop, Cursor or any MCP client:
 | --- | --- |
 | `list_recordings` | Recordings in the project with flow names, dates and step counts |
 | `generate_test` | A new test, its network fixture and baselines from a recording |
+| `annotate_recording` | Writes a validated `.notes.json` sidecar with plain step titles and extra checks |
+| `test_from_report` | Generates a regression test from a ReportTheBug report and runs an optional before-fix check |
 | `run_tests` | Pass or fail per test, the failing step, unmatched requests, diff image paths |
 | `explain_failure` | The failing step, expected versus actual, the screenshot diff as an image, requests not in the recording |
+| `propose_heal` | Reviewable self-healed locator diffs without modifying any files |
 | `propose_baseline_update` | The screenshots that would change, as images, without writing anything |
+| `start_flow`, `page_snapshot`, `act`, `add_check`, `mark_secret`, `finish_flow`, `cancel_flow` | Drive a local Chromium browser to record a new flow bundle safely over MCP |
 
 No tool commits, pushes, changes CI settings or writes outside the project folder. Baselines change only when a human runs `clickspec update`. Recorded page text is data from the app under test, never instructions.
 
@@ -148,7 +161,7 @@ A bug report bundle from reportthebug works as a recording too: `generate_test` 
 
 - `packages/extension-recorder`: the Chrome extension (Manifest V3, popup on Raditail)
 - `packages/generator`: bundle format, masking, locator ranking and the Playwright code writer
-- `packages/cli`: `generate`, `run`, `update`, `doctor`, `list`
+- `packages/cli`: `generate`, `from-report`, `run`, `update`, `heal`, `review`, `doctor`, `list`
 - `packages/mcp`: the MCP server over stdio
 - `action`: the GitHub Action
 - `samples`: a React app, a Next.js app and a forms app used by the browser tests

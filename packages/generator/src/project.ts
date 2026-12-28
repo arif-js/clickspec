@@ -63,6 +63,7 @@ export interface WriteOptions extends Omit<CodegenOptions, 'name'> {
   outDir?: string;
   name?: string;
   redact?: boolean;
+  upgrade?: boolean;
   settings?: ProjectSettings;
 }
 
@@ -104,10 +105,18 @@ export function planProject(bundle: Bundle, options: WriteOptions) {
   }
   const harText = JSON.stringify(har, null, 2);
   if (harText.length > SIZE_CAP_BYTES) warnings.push('The network fixture is over 25 MB. Split the flow into smaller recordings.');
+  const supportPath = path.join(outDir, SUPPORT_FILE_NAME);
+  let overwriteSupport = options.upgrade === true;
+  if (!overwriteSupport && existsSync(supportPath)) {
+    const existingSupport = readFileSync(supportPath, 'utf8');
+    if (existingSupport.startsWith('// Written by clickspec.') && (!existingSupport.includes('export const cs') || !existingSupport.includes('replayWebSockets'))) {
+      overwriteSupport = true;
+    }
+  }
   const files: { file: string; content: string; overwrite: boolean }[] = [
     { file: path.join(outDir, gen.fileName), content: gen.code, overwrite: true },
     { file: path.join(outDir, 'fixtures', `${name}.har`), content: harText, overwrite: true },
-    { file: path.join(outDir, SUPPORT_FILE_NAME), content: SUPPORT_SOURCE, overwrite: false },
+    { file: supportPath, content: SUPPORT_SOURCE, overwrite: overwriteSupport },
   ];
   for (const f of gen.fixtureFiles) {
     files.push({ file: path.join(outDir, 'fixtures', 'files', f), content: `clickspec placeholder for ${f}. Replace it with a real file.\n`, overwrite: false });

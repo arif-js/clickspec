@@ -84,13 +84,14 @@ export function readBugReport(input: Uint8Array | string | object, baseURL?: str
     }
   }
 
-  const hasSteps = shared.steps.length > 0;
+  const bundle = fromSharedBundle(shared, files);
+  // Bug reports do not carry Playwright golden snapshot baselines; functional assertions check the bug evidence instead.
+  for (const s of bundle.steps) delete s.checkpoint;
+  const hasExplicitAction = shared.steps.some((s) => s.type !== 'scroll' && s.type !== 'submit');
   const hasEvidence = consoleErrors.length > 0 || failedRequests.length > 0 || graphqlErrors.length > 0;
-  if (!hasSteps && !hasEvidence) {
+  if (!hasExplicitAction && !hasEvidence) {
     throw new Error('This report has no usable steps and no bug evidence (console errors, failed requests, or GraphQL errors).');
   }
-
-  const bundle = fromSharedBundle(shared, files);
   let originChanged = false;
   if (baseURL) {
     try {
@@ -105,7 +106,7 @@ export function readBugReport(input: Uint8Array | string | object, baseURL?: str
       // ignore invalid URLs
     }
   }
-  if (!hasSteps) {
+  if (!hasExplicitAction) {
     warnings.push('Report had no recorded steps before the error; the test opens the page and checks only the captured evidence.');
   }
   if (!hasEvidence) {
@@ -123,7 +124,7 @@ export function readBugReport(input: Uint8Array | string | object, baseURL?: str
       graphqlErrors,
       unsupportedFacts,
       originChanged,
-      noSteps: !hasSteps
+      noSteps: !hasExplicitAction
     },
     warnings
   };

@@ -9,6 +9,7 @@ export default defineConfig({
   outputDir: '../../test-results/integration',
   projects: [
     { name: 'record', testMatch: /recorder\.spec\.ts/ },
-    { name: 'replay', testMatch: /replay\.spec\.ts/, dependencies: ['record'] }
+    { name: 'replay', testMatch: /replay\.spec\.ts/, dependencies: ['record'] },
+    { name: 'v2', testMatch: /v2\.spec\.ts/ }
   ]
 });

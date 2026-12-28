@@ -1,6 +1,9 @@
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { gzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { generateTest, hashZip, readBugReport, REPORT_EMBED_ID, sanitizeBundle, validateNotes, writeBundle } from '../src/index.js';
+import { generateTest, hashZip, readBugReport, REPORT_EMBED_ID, sanitizeBundle, SUPPORT_FILE_NAME, validateNotes, writeBundle, writeProject } from '../src/index.js';
 import { knownBundle } from './helpers.js';
 
 function makeReportHtml(bundle: unknown): string {
@@ -97,7 +100,7 @@ describe('v2 phase 3: report to test', () => {
     expect(gen.code).toContain('/api/checkout');
   });
 
-  it('rejects a report with no usable steps and no bug evidence', () => {
+  it('rejects a report with no usable steps and no bug evidence (including scroll-only reports)', () => {
     const empty = {
       ...baseReport,
       steps: [],
@@ -105,5 +108,24 @@ describe('v2 phase 3: report to test', () => {
       network: []
     };
     expect(() => readBugReport(empty)).toThrow(/no usable steps and no bug evidence/i);
+
+    const scrollOnly = {
+      ...baseReport,
+      steps: [{ id: 'sc1', t: 1766534400100, type: 'scroll', url: 'http://prod.example.com/cart' }],
+      console: [],
+      network: []
+    };
+    expect(() => readBugReport(scrollOnly)).toThrow(/no usable steps and no bug evidence/i);
+  });
+
+  it('automatically upgrades an unmodified v1 clickspec.support.ts so cs.locate exists', () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'clickspec-upgrade-support-'));
+    const outDir = path.join(root, 'tests', 'clickspec');
+    mkdirSync(outDir, { recursive: true });
+    const supportFile = path.join(outDir, SUPPORT_FILE_NAME);
+    writeFileSync(supportFile, '// Written by clickspec. Safe to edit: generated tests only need the exports below.\nexport function setupReplay() {}\n');
+    writeProject(sanitizeBundle(knownBundle()), { root, name: 'upgraded' });
+    const updated = readFileSync(supportFile, 'utf8');
+    expect(updated).toContain('export const cs = { locate, replayWebSockets }');
   });
 });
